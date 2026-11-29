@@ -24,11 +24,17 @@ jobs:
       # it electron-builder infers a GitHub publish provider from package.json
       # and fails in CI when no token is configured for it.
       - run: npx electron-builder --linux AppImage tar.xz deb rpm --publish never
+      # The snap is not part of the electron-builder run above: its arm64 build
+      # needs squashfs-tools and a separate script, so both architectures are
+      # produced here and uploaded alongside the other formats.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends squashfs-tools
+      - run: npm run dist:snap
+      - run: bash scripts/build-snap-arm64.sh
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files=(dist/*.AppImage dist/*.tar.xz dist/*.deb dist/*.rpm)
+          files=(dist/*.AppImage dist/*.tar.xz dist/*.deb dist/*.rpm dist/snap/*.snap)
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
           else
