@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.5
+
+- Redesigned the service chooser with a GNOME/Adwaita-inspired look: lighter service cards, settings-style preference rows, refined switches and dropdowns, tighter spacing and a consistent system font stack.
+- Added an Appearance setting (System, Light or Dark) to the chooser. It themes Veylo's chooser, title bar and application menu; the streaming websites are unchanged.
+- The chooser now sizes itself to the full service list and arrangement controls, widening when needed and scrolling only when the content cannot fit the display.
+- Added a close button to the chooser. Escape closes it, or finishes arranging first while arranging services.
+- Replaced the native application menu with a themed popup, fixing the intermittently transparent menu on X11.
+- Restyled the title bar with the shared design tokens and aligned it with the chooser.
+- Prepared Ubuntu PPA packaging for 22.04, 24.04, 26.04 and 26.10 (amd64). The PPA is not published yet.
+- Reviewed and simplified code comments; comments are English-only and explain intent.
+- Added regression tests for the menu popup and the chooser layout.
+
 ## 0.9.4
 
 - Added optional Patreon support links to the service chooser and About dialog.
