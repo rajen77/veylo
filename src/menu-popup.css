@@ -1,0 +1,33 @@
+* { box-sizing: border-box; }
+html, body { height: 100%; background: var(--surface-bg); }
+body {
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font: 14px/1.3 Cantarell, system-ui, sans-serif;
+}
+nav { height: 100%; overflow-y: auto; }
+button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-1) var(--space-2);
+  gap: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-small);
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+button:hover { background: var(--surface-hover); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+button:disabled { color: var(--text-disabled); cursor: default; }
+.mark { width: 16px; flex: none; text-align: center; }
+.label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.shortcut { color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
+.arrow { color: var(--text-secondary); }
+.separator { height: 1px; margin: var(--space-2); background: var(--border-subtle); }

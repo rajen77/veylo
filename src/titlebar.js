@@ -1,9 +1,14 @@
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
 const { ipcMain, Menu, app } = require('electron');
 const log = require('./logger');
+const { MenuPopup } = require('./menu-popup');
 
 // Linux overlays do not reliably receive input, so the preload draws the controls.
+const titlebarTokens = fs.readFileSync(path.join(__dirname, 'ui-tokens.css'), 'utf8')
+  .replaceAll(':root', '#veylo-titlebar');
 
 const COMMANDS = {
   'window:titlebar:minimize': (win) => win.minimize(),
@@ -12,7 +17,7 @@ const COMMANDS = {
 };
 
 // Keep in sync with the preload so the fallback menu anchor stays below the strip.
-const TITLEBAR_HEIGHT = 36;
+const TITLEBAR_HEIGHT = 48;
 
 class TitleBar {
   /**
@@ -24,11 +29,20 @@ class TitleBar {
     this.getWindow = getWindow;
     this.toggleFullscreen = toggleFullscreen;
     this.registered = false;
+    this.popup = null;
+    this.theme = 'system';
+  }
+
+  setTheme(theme) {
+    this.theme = theme;
+    const win = this.getWindow();
+    if (win && !win.isDestroyed()) win.webContents.send('veylo:titlebar-theme', theme);
   }
 
   register() {
     if (this.registered) return;
     this.registered = true;
+    this.popup = new MenuPopup(() => this.theme);
 
     for (const [channel, action] of Object.entries(COMMANDS)) {
       ipcMain.on(channel, () => {
@@ -76,18 +90,25 @@ class TitleBar {
 
     try {
       log.debug(`Title bar: menu at ${point.x},${point.y}`);
-      menu.popup({ window: win, ...point });
+      this.popup.open(win, menu, point);
     } catch (err) {
-      log.debug('Application menu could not be shown:', err.message);
+      log.warn('Application menu could not be shown:', err.message);
+      try {
+        menu.popup({ window: win, ...point });
+      } catch (fallbackError) {
+        log.error('Native application menu could not be shown:', fallbackError.message);
+      }
     }
   }
 
-  static stateFor(win) {
+  static stateFor(win, theme = 'system') {
     return {
       maximized: win.isMaximized(),
       fullscreen: win.isFullScreen(),
       title: win.getTitle(),
       version: app.getVersion(),
+      tokens: titlebarTokens,
+      theme,
     };
   }
 

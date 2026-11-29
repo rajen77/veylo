@@ -8,6 +8,10 @@ const { DEFAULT_SERVICE_ID, getService } = require('./services');
 
 const FILE_NAME = 'prefs.json';
 
+function isTheme(value) {
+  return value === 'system' || value === 'light' || value === 'dark';
+}
+
 function prefsFile() {
   return path.join(app.getPath('userData'), FILE_NAME);
 }
@@ -23,6 +27,9 @@ function load(file = prefsFile()) {
     raw = {};
   }
 
+  if (raw.theme !== undefined && !isTheme(raw.theme)) {
+    log.warn(`Unknown theme preference: ${String(raw.theme)}; using system theme.`);
+  }
   return {
     lastServiceId: getService(raw.lastServiceId) ? raw.lastServiceId : DEFAULT_SERVICE_ID,
     autoOpen: raw.autoOpen === true,
@@ -30,6 +37,7 @@ function load(file = prefsFile()) {
     favorites: serviceIds(raw.favorites),
     serviceOrder: serviceIds(raw.serviceOrder),
     hideUnavailable: raw.hideUnavailable === true,
+    theme: isTheme(raw.theme) ? raw.theme : 'system',
   };
 }
 
@@ -48,4 +56,4 @@ function save(prefs, file = prefsFile()) {
   }
 }
 
-module.exports = { load, save, prefsFile };
+module.exports = { load, save, prefsFile, isTheme };

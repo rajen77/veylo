@@ -57,7 +57,7 @@ module.exports = [
   {
     // The preload script is evaluated inside the renderer, so it sees the DOM
     // globals rather than Node's.
-    files: ['src/preload.js'],
+    files: ['src/preload.js', 'src/menu-popup-renderer.js'],
     languageOptions: {
       globals: {
         document: 'readonly',

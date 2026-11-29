@@ -46,6 +46,13 @@ browser spends on everything else.
 - Favorite services, custom ordering and optional hiding of region-restricted services (see [Regional availability](#regional-availability))
 - Optional Patreon support for the independent developer, available from the chooser and About dialog
 
+Choose System, Light or Dark under **Appearance** in the service chooser.
+This changes Veylo's chooser, title bar and application menu without changing
+the streaming websites. Confirmation and system dialogs use the desktop's
+native styling.
+Close the chooser with its close button or Escape. While arranging services,
+Escape finishes arranging first.
+
 ## Supported services
 
 | Service | Presented as | Notes |
@@ -104,8 +111,9 @@ appear first; the arrows reorder services within their group. Closing the choose
 also saves any unfinished arrangement.
 The chooser and Streaming Service menu can hide or show services unavailable
 in the detected country (including those whose availability is unknown).
-Preferences are saved locally. The chooser reserves room for the full list and
-arrangement controls when the display permits; on smaller screens it scrolls.
+Preferences are saved locally. The chooser automatically sizes itself for the
+full list and arrangement controls, widening when needed. It scrolls if the
+content cannot fit on the display.
 Open the chooser again via Streaming Service → Choose and arrange services.
 
 Set `VEYLO_REGION=<ISO 3166-1 alpha-2>` (for example `VEYLO_REGION=US`) to pin
@@ -146,6 +154,8 @@ npm run dist:all
 Individual formats have their own scripts — `dist` (AppImage + tar.xz),
 `dist:deb`, `dist:rpm`, `dist:pacman`, `dist:snap` — and `npm run flatpak`
 builds the Flatpak. Snap specifics live in [docs/SNAP.md](./docs/SNAP.md).
+The Ubuntu PPA source-package preparation process is documented in
+[docs/PPA.md](./docs/PPA.md); the PPA is not yet a published installation option.
 
 **AppImage carries its own copy of each library**, so it does not depend on the
 distribution's package versions. That makes it the most reliable choice on a

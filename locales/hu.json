@@ -49,7 +49,8 @@
       "title": "Fájl",
       "quit": "Kilépés"
     },
-    "ok": "Rendben"
+    "ok": "Rendben",
+    "back": "Vissza"
   },
   "dialogs": {
     "region": {
@@ -99,6 +100,7 @@
   },
   "picker": {
     "heading": "Válassz streaming szolgáltatást",
+    "preferences": "Szolgáltatási beállítások",
     "subtitle": "A Veylo a választott szolgáltatás hivatalos weblejátszóját nyitja meg.",
     "lastUsed": "Legutóbb használt",
     "arrange": "Rendezés",
@@ -110,6 +112,10 @@
     "unknownRegion": "Ismeretlen régió",
     "hideUnavailable": "A régiómban nem elérhető szolgáltatások elrejtése",
     "autoOpen": "A szolgáltatás automatikus megnyitása indításkor",
+    "theme": "Megjelenés",
+    "themeSystem": "Rendszer",
+    "themeLight": "Világos",
+    "themeDark": "Sötét",
     "hint": "Ezt bármikor módosíthatod a Streaming szolgáltatás menüben."
   },
   "tray": {

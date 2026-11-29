@@ -36,7 +36,7 @@ function writePrefs(name, value) {
 describe('prefs', () => {
   it('returns the defaults when the file does not exist', () => {
     const prefs = load(path.join(tmpDir, 'missing.json'));
-    assert.deepEqual(prefs, { lastServiceId: 'disneyplus', autoOpen: false, language: 'auto', favorites: [], serviceOrder: [], hideUnavailable: false });
+    assert.deepEqual(prefs, { lastServiceId: 'disneyplus', autoOpen: false, language: 'auto', favorites: [], serviceOrder: [], hideUnavailable: false, theme: 'system' });
   });
 
   it('rejects an unknown service id and an empty language', () => {
@@ -55,14 +55,20 @@ describe('prefs', () => {
     const file = path.join(tmpDir, 'corrupt.json');
     fs.writeFileSync(file, '{not json');
     const prefs = load(file);
-    assert.deepEqual(prefs, { lastServiceId: 'disneyplus', autoOpen: false, language: 'auto', favorites: [], serviceOrder: [], hideUnavailable: false });
+    assert.deepEqual(prefs, { lastServiceId: 'disneyplus', autoOpen: false, language: 'auto', favorites: [], serviceOrder: [], hideUnavailable: false, theme: 'system' });
   });
 
   it('round-trips valid values', () => {
     const file = path.join(tmpDir, 'roundtrip.json');
-    const prefs = { lastServiceId: 'netflix', autoOpen: true, language: 'hu', favorites: ['plex'], serviceOrder: ['plex', 'netflix'], hideUnavailable: true };
+    const prefs = { lastServiceId: 'netflix', autoOpen: true, language: 'hu', favorites: ['plex'], serviceOrder: ['plex', 'netflix'], hideUnavailable: true, theme: 'dark' };
     save(prefs, file);
     assert.deepEqual(load(file), prefs);
+  });
+
+  it('uses the system theme for old or invalid preferences', () => {
+    assert.equal(load(writePrefs('old.json', { language: 'hu' })).theme, 'system');
+    assert.equal(load(writePrefs('bad-theme.json', { theme: 'invalid' })).theme, 'system');
+    assert.equal(load(writePrefs('light-theme.json', { theme: 'light' })).theme, 'light');
   });
 
   it('ignores removed and duplicate services in saved arrangements', () => {

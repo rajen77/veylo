@@ -259,7 +259,7 @@ const COMMANDS = {
 // A sandboxed preload cannot require local modules; the title bar must stay here.
 
 const TITLEBAR_ID = 'veylo-titlebar';
-const TITLEBAR_HEIGHT = 36;
+const TITLEBAR_HEIGHT = 48;
 
 const TITLEBAR_BUTTONS = [
   { id: 'menu', channel: 'window:titlebar:menu' },
@@ -296,25 +296,28 @@ const TITLEBAR_ICONS = {
 const TITLEBAR_STYLES = `
 #${TITLEBAR_ID} {
   position: fixed; top: 0; left: 0; right: 0; height: ${TITLEBAR_HEIGHT}px;
-  box-sizing: border-box; display: flex; align-items: center; background: #0b1220;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07); color: #e6ecf5;
-  font: 12px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  box-sizing: border-box; display: flex; align-items: center;
+  background: var(--window-bg, #242424);
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  color: var(--text-primary, #f5f5f5);
+  font: 14px/1 Cantarell, system-ui, sans-serif;
   z-index: 2147483647; user-select: none; -webkit-user-select: none;
 }
 #${TITLEBAR_ID} .veylo-titlebar-drag {
-  flex: 1; height: 100%; display: flex; align-items: center; padding-left: 10px;
+  flex: 1; height: 100%; display: flex; align-items: center; padding-left: 16px;
   -webkit-app-region: drag; overflow: hidden; white-space: nowrap;
 }
 #${TITLEBAR_ID} .veylo-titlebar-text { overflow: hidden; text-overflow: ellipsis; opacity: 0.92; }
 #${TITLEBAR_ID} .veylo-titlebar-button {
   -webkit-app-region: no-drag; appearance: none; border: 0; margin: 0; padding: 0;
-  width: 40px; height: ${TITLEBAR_HEIGHT}px; display: flex; align-items: center;
-  justify-content: center; background: transparent; color: inherit; cursor: pointer;
+  width: 36px; height: 36px; display: flex; align-items: center;
+  justify-content: center; border-radius: var(--radius-small, 6px);
+  background: transparent; color: inherit; cursor: pointer;
 }
-#${TITLEBAR_ID} .veylo-titlebar-button:hover { background: rgba(255, 255, 255, 0.11); }
-#${TITLEBAR_ID} .veylo-titlebar-button:active { background: rgba(255, 255, 255, 0.2); }
-#${TITLEBAR_ID} .veylo-titlebar-button:focus-visible { outline: 2px solid #4ea1ff; outline-offset: -2px; }
-#${TITLEBAR_ID} .veylo-titlebar-button[data-danger="true"]:hover { background: #c0392b; }
+#${TITLEBAR_ID} .veylo-titlebar-button:hover { background: var(--surface-hover, #404040); }
+#${TITLEBAR_ID} .veylo-titlebar-button:active { background: var(--surface-active, #454545); }
+#${TITLEBAR_ID} .veylo-titlebar-button:focus-visible { outline: 2px solid var(--accent, #3584e4); outline-offset: -2px; }
+#${TITLEBAR_ID} .veylo-titlebar-button[data-danger="true"]:hover { background: var(--error, #e01b24); color: white; }
 /* Root padding avoids overlap without doubling the body's offset.
    Fixed and sticky headers need a separate shift. */
 html.veylo-titlebar-offset { padding-top: ${TITLEBAR_HEIGHT}px !important; }
@@ -329,7 +332,7 @@ html.veylo-titlebar-offset body > #plex {
 `;
 
 // Mirrors the main process; updated through window:titlebar-state.
-const titlebarState = { title: 'Veylo', maximized: false, fullscreen: false };
+const titlebarState = { title: 'Veylo', maximized: false, fullscreen: false, tokens: '', theme: 'system' };
 
 // Reveal fullscreen controls at the top edge to keep them reachable.
 let titlebarRevealed = false;
@@ -414,7 +417,7 @@ function createTitlebar() {
     const spec = TITLEBAR_BUTTONS.find((item) => item.id === button.dataset.action);
     if (!spec) return;
     if (spec.id === 'menu') {
-      ipcRenderer.send(spec.channel, menuAnchor(button, event));
+      ipcRenderer.send(spec.channel, menuAnchor(button));
       return;
     }
     ipcRenderer.send(spec.channel);
@@ -540,12 +543,15 @@ function buildTitlebar() {
   const body = document.body;
   if (!root || !body) return;
 
-  if (!document.getElementById(TITLEBAR_ID + '-style')) {
-    const style = document.createElement('style');
+  let style = document.getElementById(TITLEBAR_ID + '-style');
+  if (!style) {
+    style = document.createElement('style');
     style.id = TITLEBAR_ID + '-style';
-    style.textContent = TITLEBAR_STYLES + (window.location.hostname === 'app.plex.tv' ? PLEX_TITLEBAR_STYLES : '');
     root.appendChild(style);
   }
+  const styleText = titlebarState.tokens + TITLEBAR_STYLES +
+    (window.location.hostname === 'app.plex.tv' ? PLEX_TITLEBAR_STYLES : '');
+  if (style.textContent !== styleText) style.textContent = styleText;
 
   let bar = document.getElementById(TITLEBAR_ID);
   if (!bar || !bar.isConnected) {
@@ -563,6 +569,7 @@ function buildTitlebar() {
   }
 
   const { caption, buttons } = titlebarParts;
+  bar.dataset.veyloTheme = titlebarState.theme;
   const text = titlebarState.title || 'Veylo';
   if (caption.textContent !== text) caption.textContent = text;
 
@@ -585,9 +592,6 @@ function buildTitlebar() {
   const hidden = titlebarState.fullscreen && !titlebarRevealed;
   const display = hidden ? 'none' : 'flex';
   if (bar.style.display !== display) bar.style.display = display;
-  bar.style.background = titlebarRevealed && titlebarState.fullscreen
-    ? 'rgba(11, 18, 32, 0.92)'
-    : '#0b1220';
 
   root.classList.toggle('veylo-titlebar-offset', !titlebarState.fullscreen);
   root.style.setProperty('--veylo-titlebar-height', `${TITLEBAR_HEIGHT}px`);
@@ -693,6 +697,12 @@ function start() {
   ipcRenderer.on('veylo:titlebar-labels', (_event, labels) => {
     if (!labels || typeof labels !== 'object') return;
     titlebarLabels = { ...titlebarLabels, ...labels };
+    if (titlebarParts && titlebarParts.bar && titlebarParts.bar.isConnected) buildTitlebar();
+  });
+
+  ipcRenderer.on('veylo:titlebar-theme', (_event, theme) => {
+    if (!['system', 'light', 'dark'].includes(theme)) return;
+    titlebarState.theme = theme;
     if (titlebarParts && titlebarParts.bar && titlebarParts.bar.isConnected) buildTitlebar();
   });
 

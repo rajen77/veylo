@@ -46,7 +46,7 @@ class MainWindow {
   wireTitlebarState() {
     const push = () => {
       if (!this.isAlive) return;
-      TitleBar.sendState(this.window, TitleBar.stateFor(this.window));
+      TitleBar.sendState(this.window, TitleBar.stateFor(this.window, this.titlebar.theme));
     };
 
     for (const event of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) {
@@ -110,7 +110,7 @@ class MainWindow {
         this.window.maximize();
       }
       this.window.focus();
-      TitleBar.sendState(this.window, TitleBar.stateFor(this.window));
+      TitleBar.sendState(this.window, TitleBar.stateFor(this.window, this.titlebar.theme));
       log.info('Page ready');
     });
 

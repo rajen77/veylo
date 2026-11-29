@@ -49,7 +49,8 @@
       "title": "Datei",
       "quit": "Beenden"
     },
-    "ok": "OK"
+    "ok": "OK",
+    "back": "Zurück"
   },
   "dialogs": {
     "region": {
@@ -99,6 +100,7 @@
   },
   "picker": {
     "heading": "Streaming-Dienst auswählen",
+    "preferences": "Dienst-Einstellungen",
     "subtitle": "Veylo öffnet den offiziellen Webplayer des gewählten Dienstes.",
     "lastUsed": "Zuletzt verwendet",
     "arrange": "Sortieren",
@@ -110,6 +112,10 @@
     "unknownRegion": "Region unbekannt",
     "hideUnavailable": "In meiner Region nicht verfügbare Dienste ausblenden",
     "autoOpen": "Diesen Dienst beim Start automatisch öffnen",
+    "theme": "Darstellung",
+    "themeSystem": "System",
+    "themeLight": "Hell",
+    "themeDark": "Dunkel",
     "hint": "Jederzeit im Menü Streaming-Dienst änderbar."
   },
   "tray": {

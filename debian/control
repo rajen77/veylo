@@ -1,0 +1,32 @@
+Source: veylo
+Section: video
+Priority: optional
+Maintainer: Veylo contributors <maintainers@veylo.invalid>
+Build-Depends: debhelper-compat (= 13),
+ libasound2-dev,
+ libatk-bridge2.0-dev,
+ libatspi2.0-dev,
+ libcups2-dev,
+ libgbm-dev,
+ libglib2.0-dev,
+ libgtk-3-dev,
+ libnspr4-dev,
+ libnss3-dev,
+ libx11-dev,
+ libxcomposite-dev,
+ libxdamage-dev,
+ libxext-dev,
+ libxfixes-dev,
+ libxkbcommon-dev,
+ libxrandr-dev,
+ libxcb1-dev
+Standards-Version: 4.6.0
+Homepage: https://github.com/rajen77/veylo
+Rules-Requires-Root: no
+
+Package: veylo
+Architecture: amd64
+Depends: ${shlibs:Depends}, ${misc:Depends}, libnotify4, libsecret-1-0, libxss1, libxtst6, xdg-utils
+Description: Lightweight streaming desktop client
+ Veylo wraps supported streaming services in a dedicated Electron window
+ with media controls and hardware video decoding.

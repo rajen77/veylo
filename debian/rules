@@ -1,0 +1,32 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+
+override_dh_auto_test:
+
+override_dh_auto_install:
+	install -d debian/veylo/opt/Veylo/resources/app
+	cp -a vendor/electron/. debian/veylo/opt/Veylo/
+	mv debian/veylo/opt/Veylo/electron debian/veylo/opt/Veylo/veylo
+	cp -a src assets locales package.json debian/veylo/opt/Veylo/resources/app/
+	cp -a vendor/node_modules debian/veylo/opt/Veylo/resources/app/
+	install -d debian/veylo/usr/bin debian/veylo/usr/share/applications
+	ln -s /opt/Veylo/veylo debian/veylo/usr/bin/veylo
+	install -m 644 debian/veylo.desktop debian/veylo/usr/share/applications/io.github.veylo.Client.desktop
+	for size in 16 22 24 32 48 64 128 256 512; do \
+		install -Dm644 build/icons/$$size.png debian/veylo/usr/share/icons/hicolor/$${size}x$${size}/apps/io.github.veylo.Client.png; \
+	done
+
+override_dh_shlibdeps:
+	dh_shlibdeps -l debian/veylo/opt/Veylo -- -xveylo
+
+override_dh_makeshlibs:
+
+override_dh_strip:
+
+override_dh_dwz:

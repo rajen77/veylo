@@ -85,6 +85,7 @@ const windowController = new MainWindow({
   },
 });
 
+windowController.titlebar.setTheme(prefs.theme);
 windowController.titlebar.register();
 
 // Avoid repeated X11/Wayland round trips for an unchanged title.
@@ -212,6 +213,9 @@ async function confirmService(service, parent) {
 function changePickerPrefs(action, arrangement) {
   if (action === 'hide' && typeof arrangement === 'boolean') {
     prefs = { ...prefs, hideUnavailable: arrangement };
+  } else if (action === 'theme' && prefsStore.isTheme(arrangement)) {
+    prefs = { ...prefs, theme: arrangement };
+    windowController.titlebar.setTheme(arrangement);
   } else if (action === 'save' && arrangement &&
     Array.isArray(arrangement.favorites) && Array.isArray(arrangement.serviceOrder) &&
     [...arrangement.favorites, ...arrangement.serviceOrder].every((id) => typeof id === 'string' && getService(id))) {

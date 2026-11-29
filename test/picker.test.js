@@ -6,10 +6,12 @@ const { EventEmitter } = require('node:events');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'veylo-picker-test-'));
 const ipcMain = new EventEmitter();
 let window;
+let layoutRun = null;
 const opened = [];
 const errors = [];
 let failOpen = false;
@@ -23,12 +25,15 @@ class FakeWindow extends EventEmitter {
     this.messages = [];
     this.webContents = {
       send: (_channel, state) => this.messages.push(state),
-      executeJavaScript: async () => null,
+      executeJavaScript: async (source) => layoutRun ? layoutRun(source, this) : null,
     };
   }
 
   isDestroyed() { return this.destroyed; }
   getBounds() { return this.bounds; }
+  getContentSize() { return [this.bounds.width, this.bounds.height]; }
+  setContentSize(width, height) { this.bounds = { ...this.bounds, width, height }; }
+  setPosition(x, y) { this.bounds = { ...this.bounds, x, y }; }
   destroy() { this.destroyed = true; }
   loadFile() { return Promise.resolve(); }
 }
@@ -53,7 +58,10 @@ require.cache[electronPath] = {
         resize: () => ({ toDataURL: () => 'data:image/png;base64,AA==' }),
       }),
     },
-    screen: { getDisplayMatching: (bounds) => ({ id: bounds.x >= 1920 ? 2 : 1 }) },
+    screen: { getDisplayMatching: (bounds) => ({
+      id: bounds.x >= 1920 ? 2 : 1,
+      workArea: { x: 0, y: 0, width: 1400, height: 900 },
+    }) },
   },
 };
 
@@ -194,4 +202,130 @@ it('opens only the fixed support page from the chooser and reports browser failu
   ipcMain.emit('picker:cancel', { sender: window.webContents });
   await result;
   assert.equal(ipcMain.listenerCount('picker:support'), 0);
+});
+
+it('saves valid theme changes immediately without losing an unfinished arrangement', async () => {
+  let prefs = { favorites: [], serviceOrder: [], hideUnavailable: false, autoOpen: false, theme: 'system' };
+  const changes = [];
+  const result = pickService({
+    services: SERVICES,
+    lastServiceId: 'netflix',
+    prefs,
+    country: 'HU',
+    display: { workArea: { x: 0, y: 0, width: 1920, height: 1080 } },
+    confirm: async () => true,
+    onClose: () => {},
+    onChange(action, value) {
+      changes.push([action, value]);
+      if (action === 'theme') prefs = { ...prefs, theme: value };
+      if (action === 'save') prefs = { ...prefs, ...value };
+      return prefs;
+    },
+  });
+  const event = { sender: window.webContents };
+  ipcMain.emit('picker:change', event, { action: 'edit' });
+  ipcMain.emit('picker:change', event, { action: 'favorite', id: 'plex' });
+  ipcMain.emit('picker:change', { sender: {} }, { action: 'theme', id: 'light' });
+  ipcMain.emit('picker:change', event, { action: 'theme', id: 'invalid' });
+  assert.equal(prefs.theme, 'system');
+  ipcMain.emit('picker:change', event, { action: 'theme', id: 'dark' });
+  assert.equal(prefs.theme, 'dark');
+  assert.equal(window.messages.at(-1).theme, 'dark');
+  assert.deepEqual(window.messages.at(-1).favorites, ['plex']);
+  ipcMain.emit('picker:cancel', event);
+  assert.equal(await result, null);
+  assert.equal(prefs.theme, 'dark');
+  assert.deepEqual(prefs.favorites, ['plex']);
+  assert.deepEqual(changes.map(([action]) => action), ['theme', 'save']);
+});
+
+it('closes via the button or Escape, including when the theme selector is focused', async () => {
+  const result = pickService({
+    services: SERVICES,
+    lastServiceId: 'netflix',
+    prefs: { favorites: [], serviceOrder: [], hideUnavailable: false, autoOpen: false },
+    country: 'HU',
+    display: { workArea: { x: 0, y: 0, width: 1920, height: 1080 } },
+    confirm: async () => true,
+    onChange: () => {},
+    onClose: () => {},
+  });
+  const html = fs.readFileSync(path.join(dir, 'picker.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const actions = [];
+  let stateListener;
+  const elements = {};
+  for (const id of ['auto', 'hide-unavailable', 'theme', 'arrange', 'close', 'support']) {
+    elements[id] = {
+      dataset: {}, listeners: {},
+      addEventListener(type, callback) { this.listeners[type] = callback; },
+      setAttribute() {},
+    };
+  }
+  const grid = {
+    classList: { toggle() {} },
+    addEventListener() {},
+    appendChild() {},
+  };
+  let keydown;
+  const document = {
+    documentElement: { dataset: {} },
+    getElementById: (id) => elements[id],
+    querySelector: (selector) => selector === '.cards' ? grid : null,
+    querySelectorAll: () => [],
+    addEventListener: (type, callback) => { if (type === 'keydown') keydown = callback; },
+  };
+  const api = {
+    onState: (callback) => { stateListener = callback; },
+    cancel: () => actions.push('cancel'),
+    change: (action) => actions.push(action),
+  };
+  vm.runInNewContext(script, { document, window: { veyloPicker: api } });
+  assert.match(html, /id="close"[^>]*aria-label="Close"/);
+  elements.close.listeners.click();
+  keydown({ key: 'Escape', target: { tagName: 'SELECT' } });
+  keydown({ key: 'ArrowDown', target: { tagName: 'SELECT' } });
+  stateListener({ editing: true, hideUnavailable: false, theme: 'system', order: [], favorites: [] });
+  keydown({ key: 'Escape', target: { tagName: 'SELECT' } });
+  assert.deepEqual(actions, ['cancel', 'cancel', 'edit']);
+  ipcMain.emit('picker:cancel', { sender: window.webContents });
+  assert.equal(await result, null);
+});
+
+it('widens for additional providers and limits the window to the work area', async () => {
+  const constants = {
+    padL: 24, padR: 24, cardW: 116, gap: 12, scrollbar: 15,
+    cap: 7 * 116 + 6 * 12 + 15,
+  };
+  for (const [cardCount, expectedWidth, expectedHeight] of [
+    [14, 947, 654],
+    [27, 1203, 837],
+    [70, 1331, 892],
+  ]) {
+    layoutRun = (source, win) => {
+      if (source.includes('const probe = document.createElement')) return { ...constants, cardCount };
+      if (source.includes('requestAnimationFrame')) return true;
+      const cols = Math.max(1, Math.floor((win.bounds.width - 48 - 15 + 12) / 128));
+      const rows = Math.ceil(cardCount / cols);
+      return rows * 171 + (rows - 1) * 12 + 300;
+    };
+    const result = pickService({
+      services: SERVICES,
+      lastServiceId: 'netflix',
+      prefs: { favorites: [], serviceOrder: [], hideUnavailable: false, autoOpen: false },
+      country: 'HU',
+      display: { workArea: { x: 0, y: 0, width: 1400, height: 900 } },
+      confirm: async () => true,
+      onChange: () => {},
+      onClose: () => {},
+    });
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (window.bounds.width === expectedWidth && window.bounds.height === expectedHeight) break;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.deepEqual(window.getContentSize(), [expectedWidth, expectedHeight]);
+    ipcMain.emit('picker:cancel', { sender: window.webContents });
+    assert.equal(await result, null);
+    layoutRun = null;
+  }
 });

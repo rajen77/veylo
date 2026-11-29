@@ -1,0 +1,33 @@
+:root {
+  color-scheme: light dark;
+  --window-bg: light-dark(#fafafa, #242424);
+  --surface-bg: light-dark(#ffffff, #303030);
+  --surface-raised: light-dark(#f1f1f1, #353535);
+  --surface-hover: light-dark(#e6e6e6, #404040);
+  --surface-active: light-dark(#dcdcdc, #454545);
+  --border-color: light-dark(#c9c9c9, #454545);
+  --border-subtle: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.08));
+  --text-primary: light-dark(#242424, #f5f5f5);
+  --text-secondary: light-dark(#555555, #b5b5b5);
+  --text-muted: light-dark(#666666, #888888);
+  --text-disabled: light-dark(#888888, #666666);
+  --accent: light-dark(#1c71d8, #3584e4);
+  --accent-hover: light-dark(#1a5fb4, #4a91e8);
+  --accent-subtle: light-dark(rgba(28, 113, 216, 0.15), rgba(53, 132, 228, 0.15));
+  --success: #33d17a;
+  --warning: light-dark(#986a00, #f6d32d);
+  --error: light-dark(#c01c28, #e01b24);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-small: 6px;
+  --radius-medium: 8px;
+  --radius-large: 12px;
+}
+
+:root[data-veylo-theme="light"] { color-scheme: light; }
+:root[data-veylo-theme="dark"] { color-scheme: dark; }

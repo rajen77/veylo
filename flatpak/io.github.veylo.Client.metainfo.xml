@@ -32,6 +32,15 @@
     <category>Player</category>
   </categories>
   <releases>
+    <release version="0.9.5" date="2026-11-29">
+      <description>
+        <ul>
+          <li>Refine the service chooser and add theme selection</li>
+          <li>Improve chooser resizing, closing and menu appearance</li>
+          <li>Prepare Ubuntu PPA packaging</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.4" date="2026-11-25">
       <description>
         <ul>
