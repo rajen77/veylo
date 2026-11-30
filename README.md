@@ -42,7 +42,7 @@ browser spends on everything else.
 - Window state is remembered: windowed, maximized or fullscreen, the position
   and size, and which monitor it was on
 - Single-instance lock, so a second launch focuses the running window
-- Flatpak packaging and an update check against the GitHub releases (override with `VEYLO_UPDATE_FEED`)
+- Flatpak packaging, an Ubuntu PPA and an update check against the GitHub releases (override with `VEYLO_UPDATE_FEED`)
 - Favorite services, custom ordering and optional hiding of region-restricted services (see [Regional availability](#regional-availability))
 - Optional Patreon support for the independent developer, available from the chooser and About dialog
 
@@ -142,6 +142,7 @@ hardcoded (see [docs/NVIDIA.md](./docs/NVIDIA.md)).
 | Flatpak | yes | yes | yes | yes — the most portable option |
 | Snap | yes | yes | yes | yes — what Ubuntu Software installs |
 | AppImage | yes | yes | yes | yes — single file, no root |
+| Ubuntu PPA (`apt`) | no | yes — Ubuntu 22.04 and later | no | no |
 | Native package | `rpm` | `deb` | `pacman` | `tar.xz` |
 | Build from source | yes | yes | yes | yes |
 
@@ -154,8 +155,9 @@ npm run dist:all
 Individual formats have their own scripts — `dist` (AppImage + tar.xz),
 `dist:deb`, `dist:rpm`, `dist:pacman`, `dist:snap` — and `npm run flatpak`
 builds the Flatpak. Snap specifics live in [docs/SNAP.md](./docs/SNAP.md).
-The Ubuntu PPA source-package preparation process is documented in
-[docs/PPA.md](./docs/PPA.md); the PPA is not yet a published installation option.
+The Ubuntu PPA is published for Ubuntu 22.04 and later — see
+[Installing from the Ubuntu PPA](#installing-from-the-ubuntu-ppa) — and its
+source-package preparation process is documented in [docs/PPA.md](./docs/PPA.md).
 
 **AppImage carries its own copy of each library**, so it does not depend on the
 distribution's package versions. That makes it the most reliable choice on a
@@ -230,6 +232,35 @@ the page is asked to leave the strip's height empty instead.
   `~/.var/app/io.github.veylo.Client/config/veylo/window-state.json`
   under Flatpak, or `~/.config/veylo/window-state.json`
   otherwise. Deleting that file resets the window to its defaults.
+
+## Installing from the Ubuntu PPA
+
+On Ubuntu 22.04 (jammy) and later, install Veylo from the
+[`ppa:rajen77/veylo`](https://launchpad.net/~rajen77/+archive/ubuntu/veylo)
+archive. The PPA carries amd64 packages for 22.04, 24.04, 26.04 and 26.10:
+
+```bash
+sudo add-apt-repository ppa:rajen77/veylo
+sudo apt update
+sudo apt install veylo
+```
+
+`add-apt-repository` fetches the archive's signing key, so no manual key
+import is needed. Afterwards `apt` keeps the client up to date together with
+the rest of the system:
+
+```bash
+sudo apt update && sudo apt upgrade
+```
+
+The package installs the application, its desktop entry and its icon, and
+pulls in the runtime libraries Electron needs. The Widevine CDM is fetched on
+first run, as with every other installation method. To remove it again:
+
+```bash
+sudo apt remove veylo
+sudo add-apt-repository --remove ppa:rajen77/veylo
+```
 
 ## Installing as a Flatpak
 
@@ -333,7 +364,8 @@ locales/      interface strings, one JSON file per language
 scripts/      launcher, icon generation, packaging hooks, Flatpak build
 test/         unit tests (`npm test`, node's built-in test runner)
 flatpak/      manifest, desktop entry, metainfo, vendored npm sources
-docs/         Flatpak, Snap and NVIDIA notes
+debian/       Debian/Ubuntu packaging for the PPA
+docs/         Flatpak, Snap, PPA and NVIDIA notes
 ```
 
 ## Translations

@@ -8,7 +8,7 @@
 - Added a close button to the chooser. Escape closes it, or finishes arranging first while arranging services.
 - Replaced the native application menu with a themed popup, fixing the intermittently transparent menu on X11.
 - Restyled the title bar with the shared design tokens and aligned it with the chooser.
-- Prepared Ubuntu PPA packaging for 22.04, 24.04, 26.04 and 26.10 (amd64). The PPA is not published yet.
+- Prepared Ubuntu PPA packaging for 22.04, 24.04, 26.04 and 26.10 (amd64), published as `ppa:rajen77/veylo`.
 - Reviewed and simplified code comments; comments are English-only and explain intent.
 - Added regression tests for the menu popup and the chooser layout.
 

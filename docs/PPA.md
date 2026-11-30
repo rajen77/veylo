@@ -4,8 +4,13 @@ The PPA accepts Debian source packages, not the `.deb` produced by
 electron-builder. This process prepares amd64 source packages for
 `ppa:rajen77/veylo` on Ubuntu
 22.04 (jammy), 24.04 (noble), 26.04 (resolute) and 26.10 (stonking).
-The PPA is not ready to install from until its packages have been published
-and tested.
+The PPA is published; users install it with:
+
+```sh
+sudo add-apt-repository ppa:rajen77/veylo
+sudo apt update
+sudo apt install veylo
+```
 
 ## Prepare a source package
 
