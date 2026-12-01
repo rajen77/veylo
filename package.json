@@ -19,12 +19,12 @@
     "lint": "eslint .",
     "test": "node --test \"test/*.test.js\"",
     "pack": "npm run icons && electron-builder --linux dir",
-    "dist": "npm run icons && electron-builder --linux AppImage tar.xz",
-    "dist:deb": "npm run icons && electron-builder --linux deb",
-    "dist:rpm": "npm run icons && electron-builder --linux rpm",
-    "dist:pacman": "npm run icons && electron-builder --linux pacman",
-    "dist:snap": "npm run icons && electron-builder --linux snap",
-    "dist:all": "npm run icons && electron-builder --linux",
+    "dist": "npm run icons && electron-builder --linux AppImage tar.xz --publish never",
+    "dist:deb": "npm run icons && electron-builder --linux deb --publish never",
+    "dist:rpm": "npm run icons && electron-builder --linux rpm --publish never",
+    "dist:pacman": "npm run icons && electron-builder --linux pacman --publish never",
+    "dist:snap": "npm run icons && electron-builder --linux snap --publish never",
+    "dist:all": "npm run icons && electron-builder --linux --publish never",
     "flatpak": "bash scripts/build-flatpak.sh"
   },
   "dependencies": {
