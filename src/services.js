@@ -275,6 +275,46 @@ const SERVICES = [
     ],
   },
   {
+    id: 'canalplus',
+    name: 'Canal+',
+    startUrl: 'https://www.canalplus.com/',
+    backgroundColor: '#000000',
+    partition: 'persist:veylo-canalplus',
+    // Canal+ plays on Linux as-is; myCANAL is the legacy brand domain.
+    identity: 'linux',
+    // Markets follow the Canal+ app rollout: mainland France, the French
+    // overseas territories, Poland, Switzerland, Hungary (2026), Czechia and
+    // Slovakia (October 2026), French-speaking Africa and the group's Asian
+    // subscription markets. Belgium follows in early 2027.
+    availableIn: [
+      'FR', 'PL', 'CH', 'HU', 'CZ', 'SK',
+      // French overseas departments and territories
+      'RE', 'GP', 'MQ', 'GF', 'YT', 'PM', 'NC', 'PF', 'WF', 'BL', 'MF',
+      // French-speaking Africa
+      'SN', 'CI', 'CM', 'GA', 'CG', 'CD', 'BF', 'ML', 'NE', 'TD', 'TG', 'BJ',
+      'GN', 'MG', 'MU', 'RW', 'BI', 'DJ', 'MR', 'CF',
+      // Asia
+      'VN', 'MM',
+    ],
+    icon: path.join(__dirname, '..', 'assets', 'canalplus.jpg'),
+    allowedHostSuffixes: [
+      'canalplus.com', // site, sign-in, account, playback and media APIs
+      'canal-plus.com', // identity and account endpoints (compte-canal.canal-plus.com)
+      'mycanal.fr', // legacy brand domain still used for sign-in and playback
+      'canal.fr', // legacy brand domain
+      'cplus.fr', // short links and service endpoints
+      'canalplustech.pro', // platform endpoints referenced by the player
+      'privacy-center.org', // Didomi consent SDK (sdk.privacy-center.org)
+      'didomi.io', // consent management
+      'conviva.com', // playback telemetry, the player refuses to start without it
+      'scorecardresearch.com', // audience measurement
+      'doubleclick.net', // required by the player's analytics stack
+    ],
+    externalHostSuffixes: [
+      'assistance.canalplus.com',
+    ],
+  },
+  {
     id: 'youtube',
     name: 'YouTube',
     startUrl: 'https://www.youtube.com/',
@@ -317,6 +357,196 @@ const SERVICES = [
     icon: path.join(__dirname, '..', 'assets', 'plex.jpg'),
     allowedHostSuffixes: ['plex.tv'],
     externalHostSuffixes: ['support.plex.tv'],
+  },
+  {
+    id: 'viki',
+    name: 'Rakuten Viki',
+    startUrl: 'https://www.viki.com/',
+    backgroundColor: '#00c9ff',
+    partition: 'persist:veylo-viki',
+    // Viki's supported desktop browsers exclude Linux.
+    identity: 'windows',
+    // Viki is available in most countries; the list follows its support article.
+    availableIn: [
+      // Africa
+      'DZ', 'AO', 'BJ', 'BW', 'BF', 'BI', 'CM', 'CV', 'CF', 'TD', 'KM', 'CG', 'CI', 'CD',
+      'DJ', 'EG', 'GQ', 'ER', 'SZ', 'ET', 'GA', 'GM', 'GH', 'GN', 'GW', 'KE', 'LS', 'LR',
+      'LY', 'MA', 'MG', 'MW', 'ML', 'MR', 'MU', 'MZ', 'NA', 'NE', 'NG', 'RW', 'SC', 'SO',
+      'RE', 'ST', 'SN', 'SL', 'ZA', 'SH', 'TZ', 'TG', 'TN', 'UG', 'EH', 'ZM', 'ZW',
+      // Asia
+      'AF', 'AM', 'AZ', 'BH', 'BD', 'BT', 'BN', 'KH', 'CN', 'CY', 'TL', 'GE', 'HK', 'IN',
+      'ID', 'IQ', 'IL', 'JP', 'JO', 'KZ', 'KW', 'KG', 'LA', 'LB', 'MO', 'MY', 'MV', 'MN',
+      'NP', 'PS', 'OM', 'PK', 'PH', 'QA', 'SA', 'SG', 'LK', 'TW', 'TJ', 'TH', 'TR', 'TM',
+      'AE', 'UZ', 'VN', 'YE',
+      // Europe
+      'AL', 'AD', 'AT', 'BE', 'BA', 'BG', 'HR', 'CZ', 'DK', 'EE', 'FO', 'FI', 'FR', 'DE',
+      'GI', 'GR', 'VA', 'HU', 'IS', 'IE', 'IM', 'IT', 'LV', 'LI', 'LT', 'LU', 'MT', 'MD',
+      'MC', 'ME', 'MK', 'NL', 'NO', 'PL', 'PT', 'RO', 'SM', 'RS', 'SK', 'SI', 'ES', 'SE',
+      'CH', 'UA', 'GB',
+      // Americas
+      'AI', 'AG', 'AR', 'AW', 'BS', 'BB', 'BZ', 'BM', 'BO', 'BR', 'VG', 'CA', 'KY', 'CL',
+      'CO', 'CR', 'DM', 'DO', 'EC', 'SV', 'FK', 'GF', 'GL', 'GD', 'GP', 'GT', 'GY', 'HT',
+      'HN', 'JM', 'MQ', 'MX', 'MS', 'NI', 'PA', 'PY', 'PE', 'PR', 'KN', 'LC', 'VC', 'PM',
+      'SR', 'TT', 'TC', 'VI', 'US', 'UY', 'VE',
+      // Oceania
+      'AS', 'AU', 'CK', 'FJ', 'PF', 'GU', 'KI', 'MH', 'FM', 'NR', 'NC', 'NZ', 'NU', 'MP',
+      'PW', 'PG', 'PN', 'WS', 'SB', 'TK', 'TO', 'TV', 'VU', 'WF',
+    ],
+    icon: path.join(__dirname, '..', 'assets', 'rakutenviki.jpg'),
+    allowedHostSuffixes: [
+      'viki.com', // site, sign-in, account, playback and media APIs
+      'viki.co', // short links and service endpoints
+      'viki.net', // API and static assets (api.viki.net, static.viki.net)
+    ],
+    externalHostSuffixes: [
+      'support.viki.com',
+    ],
+  },
+  {
+    id: 'kocowa',
+    name: 'KOCOWA+',
+    startUrl: 'https://www.kocowa.com/',
+    backgroundColor: '#121212',
+    partition: 'persist:veylo-kocowa',
+    // KOCOWA+ lists Linux among its supported platforms as long as Chrome is used.
+    identity: 'linux',
+    // Markets follow the "Available Countries" help article: the Americas,
+    // Europe and Oceania.
+    availableIn: [
+      // Americas
+      'AG', 'AR', 'AW', 'BS', 'BB', 'BZ', 'BM', 'BO', 'BR', 'CA', 'CL', 'CO', 'CR', 'CU',
+      'CW', 'DM', 'DO', 'EC', 'SV', 'GD', 'GT', 'GY', 'HT', 'HN', 'JM', 'MX', 'NI', 'PA',
+      'PY', 'PE', 'PR', 'KN', 'LC', 'VC', 'SR', 'TT', 'US', 'UM', 'UY', 'VE', 'VG', 'VI',
+      // Europe
+      'AT', 'AZ', 'BE', 'BA', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR',
+      'HU', 'IS', 'IE', 'IT', 'LV', 'LI', 'LT', 'LU', 'MT', 'NL', 'NO', 'PL', 'PT', 'MK',
+      'RO', 'SK', 'SI', 'ES', 'SE', 'CH', 'UA', 'GB',
+      // Oceania
+      'AS', 'AU', 'GU', 'NZ', 'MP', 'WS',
+    ],
+    icon: path.join(__dirname, '..', 'assets', 'kocowaplus.jpg'),
+    allowedHostSuffixes: [
+      'kocowa.com', // site, sign-in, account, playback and media APIs
+      'kcpglob.com', // authentication API (api.da.kcpglob.com)
+      'kocowacon.com', // playback telemetry (middleware.record.kocowacon.com)
+      'imgix.net', // image CDN (kocowa-img.imgix.net)
+      'brightcove.net', // video player (players.brightcove.net)
+      'brightcove.com', // playback API and Widevine licence proxy (wvlic.brightcove.com)
+      'brightcovecdn.com', // media delivery
+      'boltdns.net', // Dynamic Delivery manifests and segments
+      'akafms.net', // media delivery
+      'llnw.net', // media delivery
+      'recurly.com', // subscription checkout (js.recurly.com)
+      'stripe.com', // card checkout (js.stripe.com)
+      'cookielaw.org', // OneTrust consent SDK
+      'zendesk.com', // in-page help widget
+      'apple.com', // Sign in with Apple (appleid.apple.com)
+      'cdn-apple.com', // Sign in with Apple SDK (appleid.cdn-apple.com)
+      'ondemandkorea.com', // sister-service OAuth sign-in
+      'doubleclick.net', // advertising stack required by the player
+      'googleadservices.com', // advertising stack
+      'googletagmanager.com', // tag manager
+      'google-analytics.com', // audience measurement
+      'facebook.net', // Facebook SDK loaded by the site
+      'appsflyer.com', // install attribution
+      'sibautomation.com', // marketing automation
+      'lijit.com', // ad exchange
+      'jsdelivr.net', // user-agent parser loaded by the player
+      'firebaseio.com', // Firebase realtime database
+      'firebaseapp.com', // Firebase authentication handler
+      'appspot.com', // Firebase project endpoints
+    ],
+    externalHostSuffixes: [
+      'help.kocowa.com',
+      'support.apple.com',
+      'my.roku.com',
+      'amazon.com',
+      'facebook.com',
+      'instagram.com',
+      'tiktok.com',
+      'twitter.com',
+      'x.com',
+      'youtube.com',
+      'vimeo.com',
+      'vzaar.com',
+      'bit.ly',
+      'bitly.com',
+      'git.io',
+    ],
+  },
+  {
+    id: 'youku',
+    name: 'Youku',
+    startUrl: 'https://www.youku.tv/',
+    // The site renders its dark theme on this background.
+    backgroundColor: '#16161a',
+    partition: 'persist:veylo-youku',
+    // The player only distinguishes Macintosh, Firefox and IE; Linux is fine.
+    identity: 'linux',
+    icon: path.join(__dirname, '..', 'assets', 'youku.jpg'),
+    allowedHostSuffixes: [
+      'youku.tv', // site, MTOP API (acs.youku.tv), account and payment
+      'youku.com', // MTOP API (acs.youku.com), account, search and channel pages
+      'alicdn.com', // scripts, styles, images and legal pages
+      'ykimg.com', // image CDN (m.ykimg.com, vthumb.ykimg.com)
+      'cibntv.net', // video CDN and passport (vali-g1.cp31.ott.cibntv.net)
+      'mmstat.com', // Alibaba analytics (log.mmstat.com, gm.mmstat.com)
+      'aliapp.org', // device identifier (ynuf.aliapp.org)
+      'miaozhen.com', // advertising measurement (yktd.m.cn.miaozhen.com)
+      'taobao.com', // telemetry and the Taobao sign-in flow
+      'tmall.com', // third-party cookie probe the header embeds
+      'alipay.com', // Alipay sign-in
+      'tudou.com', // sister-service sign-in and playback links
+      'soku.com', // sister-service sign-in
+      'laifeng.com', // sister-service sign-in
+      'jingguan.ai', // sister-service sign-in
+      'wasu.tv', // partner sign-in
+    ],
+    externalHostSuffixes: [
+      'itunes.apple.com',
+      'lingxigames.com',
+      'aliwx.com.cn',
+      'uc.cn',
+      'xiami.com',
+      'alibabapictures.com',
+      'jubao.alibaba.com',
+      // Regulatory links in the site footer.
+      'beian.miit.gov.cn',
+      'cyberpolice.mps.gov.cn',
+      'scjgj.sh.gov.cn',
+      '12377.cn',
+      'beian.gov.cn',
+      'beijing.gov.cn',
+      'bjjubao.org',
+      'shdf.gov.cn',
+      'shjbzx.cn',
+    ],
+  },
+  {
+    id: 'bilibili',
+    name: 'Bilibili',
+    startUrl: 'https://www.bilibili.com/',
+    // The site renders its light theme on this background.
+    backgroundColor: '#f1f2f3',
+    partition: 'persist:veylo-bilibili',
+    // The player only rejects IE, Trident and browsers without URL support.
+    identity: 'linux',
+    icon: path.join(__dirname, '..', 'assets', 'bilibili.jpg'),
+    allowedHostSuffixes: [
+      'bilibili.com', // site, API, passport, space, live, message and search
+      'hdslb.com', // static assets and images (s1.hdslb.com, i0.hdslb.com)
+      'bilivideo.com', // video CDN (upos-*) and the DRM licence endpoint
+      'b23.tv', // short links
+      'bilibili.tv', // international site, used by the account transfer flow
+      'bstarstatic.com', // international static assets (p.bstarstatic.com)
+      'checktrustworthiness.com', // risk device fingerprint (global-h5uni.*)
+      'shuzilm.cn', // risk device fingerprint (hdaa.shuzilm.cn)
+      'biligame.com', // sibling site linked from the header
+    ],
+    externalHostSuffixes: [
+      'huasheng.cn',
+      'updream.cn',
+    ],
   },
 ];
 

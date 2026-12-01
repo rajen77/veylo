@@ -133,6 +133,41 @@ describe('serviceFromArgv', () => {
       assert.equal(service.identity, 'linux');
     }
   });
+
+  it('opens Canal+ with its own session and Linux identity', () => {
+    const service = serviceFromArgv(['--service=canalplus']);
+    assert.equal(service.id, 'canalplus');
+    assert.equal(service.partition, 'persist:veylo-canalplus');
+    assert.equal(service.identity, 'linux');
+  });
+
+  it('opens Rakuten Viki with its own session and a Windows identity', () => {
+    const service = serviceFromArgv(['--service=viki']);
+    assert.equal(service.id, 'viki');
+    assert.equal(service.partition, 'persist:veylo-viki');
+    assert.equal(service.identity, 'windows');
+  });
+
+  it('opens KOCOWA+ with its own session and Linux identity', () => {
+    const service = serviceFromArgv(['--service=kocowa']);
+    assert.equal(service.id, 'kocowa');
+    assert.equal(service.partition, 'persist:veylo-kocowa');
+    assert.equal(service.identity, 'linux');
+  });
+
+  it('opens Youku with its own session and Linux identity', () => {
+    const service = serviceFromArgv(['--service=youku']);
+    assert.equal(service.id, 'youku');
+    assert.equal(service.partition, 'persist:veylo-youku');
+    assert.equal(service.identity, 'linux');
+  });
+
+  it('opens Bilibili with its own session and Linux identity', () => {
+    const service = serviceFromArgv(['--service=bilibili']);
+    assert.equal(service.id, 'bilibili');
+    assert.equal(service.partition, 'persist:veylo-bilibili');
+    assert.equal(service.identity, 'linux');
+  });
 });
 
 describe('regional availability', () => {
@@ -163,6 +198,24 @@ describe('regional availability', () => {
     assert.equal(availableInRegion(netflix, null), true);
   });
 
+  it('offers Youku without a country filter', () => {
+    const youku = getService('youku');
+    assert.equal(youku.availableIn, undefined);
+    for (const code of ['HU', 'US', 'CN', 'GB', 'BR', 'AU']) {
+      assert.equal(availableInRegion(youku, code), true, code);
+    }
+    assert.equal(availableInRegion(youku, null), true);
+  });
+
+  it('offers Bilibili without a country filter', () => {
+    const bilibili = getService('bilibili');
+    assert.equal(bilibili.availableIn, undefined);
+    for (const code of ['HU', 'US', 'CN', 'GB', 'JP', 'TW']) {
+      assert.equal(availableInRegion(bilibili, code), true, code);
+    }
+    assert.equal(availableInRegion(bilibili, null), true);
+  });
+
   it('offers a restricted service only in its own countries', () => {
     const skyshowtime = getService('skyshowtime');
     assert.equal(availableInRegion(skyshowtime, 'HU'), true);
@@ -178,6 +231,10 @@ describe('regional availability', () => {
     assert.ok(!ids.includes('tubi'));
     assert.ok(!ids.includes('peacock'));
     assert.ok(!ids.includes('paramountplus'));
+    assert.ok(!ids.includes('canalplus'));
+    assert.ok(!ids.includes('kocowa'));
+    assert.ok(ids.includes('youku'));
+    assert.ok(ids.includes('bilibili'));
   });
 
   it('keeps the registry order and filters per country', () => {
@@ -186,7 +243,7 @@ describe('regional availability', () => {
     const us = visibleServices('US').map((service) => service.id);
     assert.deepEqual(
       us,
-      SERVICES.filter((s) => s.id !== 'skyshowtime').map((s) => s.id),
+      SERVICES.filter((s) => !['skyshowtime', 'canalplus'].includes(s.id)).map((s) => s.id),
     );
     assert.ok(us.includes('peacock'));
     assert.ok(us.includes('plutotv'));
@@ -194,13 +251,47 @@ describe('regional availability', () => {
     const hu = visibleServices('HU').map((service) => service.id);
     assert.ok(hu.includes('paramountplus'));
     assert.ok(hu.includes('skyshowtime'));
+    assert.ok(hu.includes('canalplus'));
     assert.ok(!hu.includes('peacock'));
     assert.ok(!hu.includes('plutotv'));
     assert.ok(!hu.includes('tubi'));
     assert.ok(hu.length < SERVICES.length);
 
+    const fr = visibleServices('FR').map((service) => service.id);
+    assert.ok(fr.includes('canalplus'));
+
     for (const id of restricted) {
       assert.ok(!visibleServices('ZZ').some((s) => s.id === id), id);
     }
+  });
+
+  it('offers Canal+ in its rollout markets and hides it elsewhere', () => {
+    const canal = getService('canalplus');
+    for (const code of ['FR', 'PL', 'CH', 'HU', 'CZ', 'SK', 'SN', 'RE', 'VN']) {
+      assert.equal(availableInRegion(canal, code), true, code);
+    }
+    for (const code of ['US', 'GB', 'DE', 'AT', 'BE', 'IT', 'ES', 'NL']) {
+      assert.equal(availableInRegion(canal, code), false, code);
+    }
+    assert.equal(availableInRegion(canal, null), false);
+  });
+
+  it('offers Rakuten Viki in most countries but not when the region is unknown', () => {
+    const viki = getService('viki');
+    for (const code of ['US', 'GB', 'HU', 'FR', 'BR', 'IN', 'JP', 'AU', 'ZA']) {
+      assert.equal(availableInRegion(viki, code), true, code);
+    }
+    assert.equal(availableInRegion(viki, null), false);
+  });
+
+  it('offers KOCOWA+ in the Americas, Europe and Oceania only', () => {
+    const kocowa = getService('kocowa');
+    for (const code of ['US', 'CA', 'BR', 'MX', 'HU', 'GB', 'DE', 'FR', 'PL', 'AU', 'NZ']) {
+      assert.equal(availableInRegion(kocowa, code), true, code);
+    }
+    for (const code of ['KR', 'JP', 'CN', 'IN', 'ZA', 'EG', 'RU', 'TR']) {
+      assert.equal(availableInRegion(kocowa, code), false, code);
+    }
+    assert.equal(availableInRegion(kocowa, null), false);
   });
 });

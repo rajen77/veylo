@@ -4,18 +4,20 @@
 
 A lightweight desktop client for streaming services on Linux — Disney+,
 Netflix, Max, Apple TV+, Prime Video, SkyShowtime, Crunchyroll, Pluto TV, Tubi,
-Peacock, Paramount+, YouTube, YouTube Music and Plex — built on
+Peacock, Paramount+, Canal+, Rakuten Viki, KOCOWA+, Youku, Bilibili, YouTube,
+YouTube Music and Plex — built on
 [Electron for Content Security](https://github.com/castlabs/electron-releases)
 (castLabs' Electron fork) so that protected playback works through Widevine.
 
 > **Unofficial.** This client is not endorsed by, sponsored by, or connected to
 > Disney, Netflix, Warner Bros. Discovery, Apple, Amazon, Paramount, NBCUniversal,
-> Fox, Google, Plex, or their parent companies. "Disney+", "Netflix", "Max", "Apple TV+",
-> "Prime Video", "SkyShowtime", "Crunchyroll", "Pluto TV", "Tubi", "Peacock" and
-> "Paramount+", "YouTube", "YouTube Music" and "Plex" are
-> trademarks of their respective owners. The client renders each service's
-> own web player; it does not bypass DRM or reverse engineer any streaming
-> service.
+> Fox, Canal+, Rakuten, KOCOWA, Alibaba, Bilibili, Google, Plex, or their parent
+> companies. "Disney+", "Netflix", "Max", "Apple TV+", "Prime Video",
+> "SkyShowtime", "Crunchyroll", "Pluto TV", "Tubi", "Peacock", "Paramount+",
+> "Canal+", "Rakuten Viki", "KOCOWA+", "Youku", "Bilibili", "YouTube",
+> "YouTube Music" and "Plex" are trademarks of their respective owners. The
+> client renders each service's own web player; it does not bypass DRM or
+> reverse engineer any streaming service.
 
 ## Why a dedicated client
 
@@ -68,6 +70,11 @@ Escape finishes arranging first.
 | Tubi | Linux Chrome | Plays on Linux as-is; free, ad-supported; 12 countries, the EU excluded |
 | Peacock | Windows Chrome | Refuses Linux clients; US and five US territories only |
 | Paramount+ | Windows Chrome | Refuses Linux clients; 29 countries (Hungary included) |
+| Canal+ | Linux Chrome | Plays on Linux as-is; France, Poland, Switzerland, Hungary, Czechia, Slovakia, the French overseas territories and French-speaking Africa |
+| Rakuten Viki | Windows Chrome | Refuses Linux clients; available in most countries |
+| KOCOWA+ | Linux Chrome | Plays on Linux as-is; the Americas, Europe and Oceania |
+| Youku | Linux Chrome | Plays on Linux as-is; the international site, offered without a country filter |
+| Bilibili | Linux Chrome | Plays on Linux as-is; offered without a country filter |
 | YouTube | Linux Chrome | Experimental; Google sign-in and playback have not been verified |
 | YouTube Music | Linux Chrome | Experimental; Google sign-in and audio playback have not been verified; available in [listed regions](https://support.google.com/youtubemusic/answer/6313540) |
 | Plex | Linux Chrome | Experimental; sign-in, free content and personal media servers have not been verified |
@@ -89,6 +96,18 @@ Google may refuse sign-in from embedded browsers. Plex content availability vari
 country, and its own server access may depend on the server's network and
 security settings. YouTube Music availability is marked using Google's published locations
 (Russia is temporarily unavailable; South Korea requires a paid membership).
+Canal+ availability is marked using the app's rollout markets; the catalogue
+differs between France, Poland, Switzerland, Hungary, Czechia, Slovakia and the
+African territories, and a local subscription may be required.
+Rakuten Viki is offered in most countries, but individual titles are licensed
+per region, so the catalogue still varies by country.
+KOCOWA+ is offered in the Americas, Europe and Oceania; South Korea, Japan and
+the rest of Asia are excluded, and the catalogue is licensed per region.
+Youku is the international site (`youku.tv`), which is offered without a country
+filter; the mainland Chinese catalogue on `youku.com` is not reachable from
+outside China, and individual titles are still licensed per region.
+Bilibili is offered without a country filter; the site is reachable worldwide,
+but licensed anime and premium titles are still restricted per region.
 YouTube and Plex are offered without a country filter; that does not guarantee
 that every title or feature is available everywhere.
 

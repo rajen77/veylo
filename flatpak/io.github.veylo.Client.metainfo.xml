@@ -12,7 +12,7 @@
   <description>
     <p>
       A lightweight streaming desktop client for Linux. It wraps the official
-      web players of supported services (Disney+, Netflix, Max, Apple TV+, Prime Video, SkyShowtime, Crunchyroll, Pluto TV, Tubi, Peacock, Paramount+, YouTube, YouTube Music and Plex) in a dedicated
+      web players of supported services (Disney+, Netflix, Max, Apple TV+, Prime Video, SkyShowtime, Crunchyroll, Pluto TV, Tubi, Peacock, Paramount+, Canal+, Rakuten Viki, KOCOWA+, Youku, Bilibili, YouTube, YouTube Music and Plex) in a dedicated
       Chromium shell with Widevine support, hardware video decoding, MPRIS
       media controls and a tray icon.
     </p>
@@ -32,6 +32,14 @@
     <category>Player</category>
   </categories>
   <releases>
+    <release version="1.0.0" date="2026-12-01">
+      <description>
+        <ul>
+          <li>Add Canal+, Rakuten Viki, KOCOWA+, Youku and Bilibili</li>
+          <li>Correct Canal+ regional availability</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.5" date="2026-11-29">
       <description>
         <ul>

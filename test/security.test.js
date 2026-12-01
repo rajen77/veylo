@@ -46,6 +46,86 @@ describe('isAllowed', () => {
     assert.equal(isAllowed('https://plex.tv.example.invalid/', plex), false);
   });
 
+  it('allows the Canal+ hosts and refuses look-alike domains', () => {
+    const canal = getService('canalplus');
+    assert.equal(isAllowed('https://www.canalplus.com/', canal), true);
+    assert.equal(isAllowed('https://www.mycanal.fr/', canal), true);
+    assert.equal(isAllowed('https://compte-canal.canal-plus.com/', canal), true);
+    assert.equal(isAllowed('https://static.canalplus.com/app.js', canal), true);
+    assert.equal(isAllowed('https://canalplus.com.example.invalid/', canal), false);
+    assert.equal(isAllowed('https://evilcanalplus.com/', canal), false);
+  });
+
+  it('allows the Rakuten Viki hosts and refuses look-alike domains', () => {
+    const viki = getService('viki');
+    assert.equal(isAllowed('https://www.viki.com/', viki), true);
+    assert.equal(isAllowed('https://api.viki.net/v4/videos', viki), true);
+    assert.equal(isAllowed('https://static.viki.com/app.js', viki), true);
+    assert.equal(isAllowed('https://viki.com.example.invalid/', viki), false);
+    assert.equal(isAllowed('https://evilviki.com/', viki), false);
+  });
+
+  it('allows the KOCOWA+ hosts and refuses look-alike domains', () => {
+    const kocowa = getService('kocowa');
+    assert.equal(isAllowed('https://www.kocowa.com/', kocowa), true);
+    assert.equal(isAllowed('https://prod-fms.kocowa.com/api', kocowa), true);
+    assert.equal(isAllowed('https://api.da.kcpglob.com/api/common/request_auth', kocowa), true);
+    assert.equal(isAllowed('https://kocowa-img.imgix.net/poster.jpg', kocowa), true);
+    assert.equal(isAllowed('https://players.brightcove.net/123/default/index.html', kocowa), true);
+    assert.equal(isAllowed('https://wvlic.brightcove.com/proxy/123', kocowa), true);
+    assert.equal(isAllowed('https://manifest.prod.boltdns.net/manifest.mpd', kocowa), true);
+    assert.equal(isAllowed('https://js.stripe.com/v3/', kocowa), true);
+    assert.equal(isAllowed('https://accounts.google.com/o/oauth2/auth', kocowa), true);
+    assert.equal(isAllowed('https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js', kocowa), true);
+    assert.equal(isAllowed('https://kocowa.com.example.invalid/', kocowa), false);
+    assert.equal(isAllowed('https://evil-kocowa.com/', kocowa), false);
+    assert.equal(isAllowed('https://evilimgix.net/', kocowa), false);
+    assert.equal(isExternal('https://help.kocowa.com/', kocowa), true);
+    assert.equal(isExternal('https://www.kocowa.com/', kocowa), false);
+  });
+
+  it('allows the Youku hosts and refuses look-alike domains', () => {
+    const youku = getService('youku');
+    assert.equal(isAllowed('https://www.youku.tv/', youku), true);
+    assert.equal(isAllowed('https://acs.youku.tv/h5/mtop.youku.vip.xtop.member.profile.get/1.0/', youku), true);
+    assert.equal(isAllowed('https://acs.youku.com/h5/mtop.youku.soku.yksearch/1.0/', youku), true);
+    assert.equal(isAllowed('https://g.alicdn.com/youku-node/pc-pages-v2/4.1.90/static/js/Page.chunk.js', youku), true);
+    assert.equal(isAllowed('https://m.ykimg.com/0584000061B0112313F7FF0951862752', youku), true);
+    assert.equal(isAllowed('https://vali-g1.cp31.ott.cibntv.net/youku/6510-2954/video.mp4', youku), true);
+    assert.equal(isAllowed('https://log.mmstat.com/eg.js', youku), true);
+    assert.equal(isAllowed('https://ynuf.aliapp.org/service/um.json', youku), true);
+    assert.equal(isAllowed('https://cnpassport.youku.tv/', youku), true);
+    assert.equal(isAllowed('https://pay.youku.tv/', youku), true);
+    assert.equal(isAllowed('https://youku.tv.example.invalid/', youku), false);
+    assert.equal(isAllowed('https://evilyouku.tv/', youku), false);
+    assert.equal(isAllowed('https://evilalicdn.com/', youku), false);
+    assert.equal(isExternal('https://itunes.apple.com/cn/app/id395898626', youku), true);
+    assert.equal(isExternal('https://www.12377.cn/', youku), true);
+    assert.equal(isExternal('https://www.youku.tv/', youku), false);
+  });
+
+  it('allows the Bilibili hosts and refuses look-alike domains', () => {
+    const bilibili = getService('bilibili');
+    assert.equal(isAllowed('https://www.bilibili.com/', bilibili), true);
+    assert.equal(isAllowed('https://api.bilibili.com/x/player/wbi/playurl', bilibili), true);
+    assert.equal(isAllowed('https://passport.bilibili.com/login', bilibili), true);
+    assert.equal(isAllowed('https://space.bilibili.com/226231535', bilibili), true);
+    assert.equal(isAllowed('https://s1.hdslb.com/bfs/static/player/main/core.js', bilibili), true);
+    assert.equal(isAllowed('https://i0.hdslb.com/bfs/archive/cover.jpg', bilibili), true);
+    assert.equal(isAllowed('https://upos-sz-mirrorali.bilivideo.com/upgcxcode/1/2/3.m4s', bilibili), true);
+    assert.equal(isAllowed('https://bvc-drm.bilivideo.com/cer/bilidrm_pub.key', bilibili), true);
+    assert.equal(isAllowed('https://global-h5uni.checktrustworthiness.com/report', bilibili), true);
+    assert.equal(isAllowed('https://hdaa.shuzilm.cn/report', bilibili), true);
+    assert.equal(isAllowed('https://b23.tv/BV1ky1Dz5E5r', bilibili), true);
+    assert.equal(isAllowed('https://bilibili.com.example.invalid/', bilibili), false);
+    assert.equal(isAllowed('https://evilbilibili.com/', bilibili), false);
+    assert.equal(isAllowed('https://evil-hdslb.com/', bilibili), false);
+    assert.equal(isAllowed('https://evilbilivideo.com/', bilibili), false);
+    assert.equal(isExternal('https://www.huasheng.cn/?jumpfrom=submit', bilibili), true);
+    assert.equal(isExternal('https://www.updream.cn?bsource=bili_topRight', bilibili), true);
+    assert.equal(isExternal('https://www.bilibili.com/', bilibili), false);
+  });
+
   it('refuses other hosts, plain http and unparseable urls', () => {
     assert.equal(isAllowed('https://example.com/', disney), false);
     assert.equal(isAllowed('http://www.disneyplus.com/', disney), false);

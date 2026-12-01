@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0
+
+- Added Canal+ (myCANAL) as a supported service, presented as Linux Chrome.
+- Added Rakuten Viki as a supported service, presented as Windows Chrome.
+- Added KOCOWA+ as a supported service, presented as Linux Chrome.
+- Added Youku as a supported service, presented as Linux Chrome.
+- Added Bilibili as a supported service, presented as Linux Chrome.
+
 ## 0.9.5
 
 - Redesigned the service chooser with a GNOME/Adwaita-inspired look: lighter service cards, settings-style preference rows, refined switches and dropdowns, tighter spacing and a consistent system font stack.
