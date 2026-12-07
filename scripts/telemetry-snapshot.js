@@ -4,7 +4,7 @@
 /**
  * Renders the public telemetry page and the README badge.
  *
- *   VEYLO_TELEMETRY_PUBLIC_URL=https://telemetry.veylo.app/api/public \
+ *   VEYLO_TELEMETRY_PUBLIC_URL=https://veylo.vserver.app/api/public \
  *     node scripts/telemetry-snapshot.js <output-directory>
  *
  * Run by .github/workflows/telemetry-stats.yml on a schedule; the result is

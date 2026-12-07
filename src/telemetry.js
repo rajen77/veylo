@@ -31,7 +31,7 @@ const CONFIG_FILE = 'telemetry.conf';
 const ID_FILE = 'telemetry_id';
 
 // The maintainer's own collector. Never a third-party analytics service.
-const DEFAULT_ENDPOINT = 'https://telemetry.veylo.app/v1/usage';
+const DEFAULT_ENDPOINT = 'https://veylo.vserver.app/v1/usage';
 
 const TIMEOUT_MS = 3_000;
 

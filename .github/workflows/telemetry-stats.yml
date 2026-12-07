@@ -5,7 +5,7 @@ name: Telemetry statistics
 #
 # It exists for the case where you decide to publish aggregate counts. To use
 # it, set the repository variable VEYLO_TELEMETRY_PUBLIC_URL to the collector's
-# public endpoint, e.g. https://telemetry.veylo.app/api/public (Settings →
+# public endpoint, e.g. https://veylo.vserver.app/api/public (Settings →
 # Secrets and variables → Actions → Variables), enable Pages with the
 # `gh-pages` branch as its source, then run this workflow by hand. While the
 # variable is unset it publishes nothing.
