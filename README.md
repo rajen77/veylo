@@ -132,24 +132,22 @@ out of the application packages and out of version control; see
 
 ### Statistics
 
-Aggregate statistics are published at
-**<https://rajen77.github.io/veylo/>**, with a badge that can be embedded:
+The collected data is **not published**. It is visible only to the project
+maintainer, through the token-protected dashboard that ships with the
+collector:
 
-```markdown
-![Anonymous installations](https://rajen77.github.io/veylo/badge.svg)
+```
+https://<collector-host>/?token=<dashboard-token>
 ```
 
-A scheduled workflow (`.github/workflows/telemetry-stats.yml`) fetches the
-collector's public aggregate endpoint every six hours and commits a static
-snapshot to the `gh-pages` branch. Only counts are published: installations,
-active installations over the selected range, events, and a breakdown by
-version and platform. Per-installation records, individual sessions and error
-details stay private behind the dashboard token.
+The dashboard shows installation counts, active installations, events, a daily
+series, the version and platform breakdown, the most-used features and the
+error categories. The token is generated on the server and never leaves it.
 
-The maintainer's own machines are excluded from both the public page and the
-badge. They are marked with `veylo --telemetry-owner` (or
-`VEYLO_TELEMETRY_OWNER=1`) and the collector splits them into a separate
-`audience`, visible only on the authenticated dashboard.
+The maintainer's own machines are excluded from the user-facing numbers. They
+are marked with `veylo --telemetry-owner` (or `VEYLO_TELEMETRY_OWNER=1`) and the
+collector splits them into a separate `audience`, which the dashboard can show
+on its own.
 
 ## Supported services
 

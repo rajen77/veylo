@@ -1,16 +1,16 @@
 name: Telemetry statistics
 
-# Publishes the aggregate usage statistics to GitHub Pages.
+# OPTIONAL. The project keeps its statistics private, so this workflow is
+# manual-only and publishes nothing by default.
 #
-# Set the repository variable VEYLO_TELEMETRY_PUBLIC_URL to the collector's
+# It exists for the case where you decide to publish aggregate counts. To use
+# it, set the repository variable VEYLO_TELEMETRY_PUBLIC_URL to the collector's
 # public endpoint, e.g. https://telemetry.veylo.app/api/public (Settings →
-# Secrets and variables → Actions → Variables). While it is unset this workflow
-# runs but publishes nothing, so it is safe to keep enabled.
+# Secrets and variables → Actions → Variables), enable Pages with the
+# `gh-pages` branch as its source, then run this workflow by hand. While the
+# variable is unset it publishes nothing.
 
 on:
-  schedule:
-    # Every six hours.
-    - cron: '17 */6 * * *'
   workflow_dispatch:
 
 permissions:
