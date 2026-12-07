@@ -47,6 +47,7 @@ browser spends on everything else.
 - Flatpak packaging, an Ubuntu PPA and an update check against the GitHub releases (override with `VEYLO_UPDATE_FEED`)
 - Favorite services, custom ordering and optional hiding of region-restricted services (see [Regional availability](#regional-availability))
 - Optional Patreon support for the independent developer, available from the chooser and About dialog
+- Opt-in, anonymous usage statistics — off by default (see [Telemetry](#telemetry))
 
 Choose System, Light or Dark under **Appearance** in the service chooser.
 This changes Veylo's chooser, title bar and application menu without changing
@@ -54,6 +55,101 @@ the streaming websites. Confirmation and system dialogs use the desktop's
 native styling.
 Close the chooser with its close button or Escape. While arranging services,
 Escape finishes arranging first.
+
+## Telemetry
+
+Veylo can send **anonymous usage statistics** to help improve the software. It
+is **off by default**: nothing is transmitted until you explicitly opt in, and
+the choice is stored locally so you are asked only once.
+
+### What is collected
+
+Only the following fields ever leave your machine:
+
+| Field | Example | Purpose |
+| --- | --- | --- |
+| Installation identifier | `1a9244ec-…` | A random UUID that counts each installation once |
+| Application version | `1.0.0` | Which releases are in use |
+| Operating system and version | `Ubuntu 26.04` | Which platforms to support |
+| Architecture | `x64` | Which builds matter |
+| Features used | `app:start,service:switch` | Which parts are worth maintaining |
+| Error categories | `NetworkError` | Which failures are common |
+| Session length | `5-30 minutes` | A coarse bucket, never an exact duration |
+
+### What is never collected
+
+- File names, file paths or directory names
+- Command-line arguments and flag values
+- Environment variable names and values
+- Hostname, IP address or any network information
+- Username, email address or any other personal identifier
+- Anything you type into the application
+
+The identifier is a random UUID generated on first run. It is **not** derived
+from hardware, and it cannot be linked to your identity. The collector is
+operated by the project itself — no third-party analytics service is involved —
+and it is configured not to log client IP addresses.
+
+### Turning it on or off
+
+Telemetry is disabled by default. To enable it, use any of:
+
+```bash
+veylo --enable-telemetry          # one-off flag
+```
+
+or the **Send anonymous usage statistics** switch in the service chooser, or by
+setting `enabled = true` in `~/.config/veylo/telemetry.conf`.
+
+To disable it again:
+
+```bash
+veylo --disable-telemetry         # one-off flag
+```
+
+### Opt-out signals
+
+These environment variables **always win**, even if you previously opted in,
+and they are re-checked on every start:
+
+```bash
+export DO_NOT_TRACK=1             # the cross-project standard
+export NO_ANALYTICS=1
+export VEYLO_NO_TELEMETRY=1       # Veylo-specific
+```
+
+### How it is sent
+
+Transmission is asynchronous and fire-and-forget: it runs off the main thread,
+never delays startup or shutdown, and never shows an error. Requests time out
+after 3 seconds and are silently discarded if they fail. The payload is a
+simple `key:value` list sent over HTTPS.
+
+The collector is operated by the project itself — no third-party analytics
+service is involved. Its source lives in [`server/`](./server), which is kept
+out of the application packages and out of version control; see
+[`server/README.md`](./server/README.md) for how to run your own instance.
+
+### Statistics
+
+Aggregate statistics are published at
+**<https://rajen77.github.io/veylo/>**, with a badge that can be embedded:
+
+```markdown
+![Anonymous installations](https://rajen77.github.io/veylo/badge.svg)
+```
+
+A scheduled workflow (`.github/workflows/telemetry-stats.yml`) fetches the
+collector's public aggregate endpoint every six hours and commits a static
+snapshot to the `gh-pages` branch. Only counts are published: installations,
+active installations over the selected range, events, and a breakdown by
+version and platform. Per-installation records, individual sessions and error
+details stay private behind the dashboard token.
+
+The maintainer's own machines are excluded from both the public page and the
+badge. They are marked with `veylo --telemetry-owner` (or
+`VEYLO_TELEMETRY_OWNER=1`) and the collector splits them into a separate
+`audience`, visible only on the authenticated dashboard.
 
 ## Supported services
 
@@ -385,6 +481,8 @@ test/         unit tests (`npm test`, node's built-in test runner)
 flatpak/      manifest, desktop entry, metainfo, vendored npm sources
 debian/       Debian/Ubuntu packaging for the PPA
 docs/         Flatpak, Snap, PPA and NVIDIA notes
+etc/          local notes and the telemetry specification (not shipped)
+server/       telemetry collector (operator-side, not shipped, not in Git)
 ```
 
 ## Translations

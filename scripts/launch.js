@@ -8,6 +8,15 @@ const { spawn } = require('node:child_process');
 
 const projectRoot = path.join(__dirname, '..');
 const { shouldDisableSandbox } = require(path.join(projectRoot, 'src', 'sandbox.js'));
+const {
+  consentFromArgv,
+  ownerFromArgv,
+  promptForConsent,
+  readConfig,
+  resolveConsent,
+  writeConfig,
+} = require(path.join(projectRoot, 'src', 'telemetry.js'));
+const { HELP, wantsHelp } = require(path.join(projectRoot, 'src', 'help.js'));
 
 function resolveElectronBinary() {
   try {
@@ -19,9 +28,37 @@ function resolveElectronBinary() {
   return path.join(projectRoot, 'node_modules', 'electron', 'dist', 'electron');
 }
 
-function main() {
-  const binary = resolveElectronBinary();
+// The first run asks once, and only when a terminal is attached.
+async function settleTelemetryConsent(userArgs) {
+  const requested = consentFromArgv(userArgs);
+  if (requested !== null) {
+    writeConfig(requested);
+    return;
+  }
+  const { source } = resolveConsent({ config: readConfig() });
+  if (source !== 'default') return;
+  try {
+    await promptForConsent();
+  } catch {
+    // A failed prompt must never stop the application from starting.
+  }
+}
+
+async function main() {
   const userArgs = process.argv.slice(2);
+  if (wantsHelp(userArgs)) {
+    process.stdout.write(HELP);
+    return;
+  }
+
+  await settleTelemetryConsent(userArgs);
+
+  // --telemetry-owner is consumed before Electron starts, so pass the decision
+  // on through the environment instead of the argument list.
+  const env = { ...process.env };
+  if (ownerFromArgv(userArgs)) env.VEYLO_TELEMETRY_OWNER = '1';
+
+  const binary = resolveElectronBinary();
   const electronFlags = [];
 
   const sandbox = shouldDisableSandbox({ electronBinary: binary });
@@ -40,7 +77,7 @@ function main() {
 
   const child = spawn(binary, [...electronFlags, projectRoot, ...userArgs], {
     stdio: 'inherit',
-    env: process.env,
+    env,
   });
 
   child.on('close', (code, signal) => {

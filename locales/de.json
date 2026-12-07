@@ -116,6 +116,8 @@
     "themeSystem": "System",
     "themeLight": "Hell",
     "themeDark": "Dunkel",
+    "telemetry": "Anonyme Nutzungsstatistiken senden",
+    "telemetryNote": "Standardmäßig deaktiviert. Es werden nur App-Version, Betriebssystem, Architektur, Funktionsnamen, Fehlerkategorien und eine ungefähre Sitzungsdauer gesendet — niemals Dateinamen, Pfade, Argumente, Umgebungsvariablen oder personenbezogene Daten.",
     "hint": "Jederzeit im Menü Streaming-Dienst änderbar."
   },
   "tray": {

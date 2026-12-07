@@ -116,6 +116,8 @@
     "themeSystem": "System",
     "themeLight": "Light",
     "themeDark": "Dark",
+    "telemetry": "Send anonymous usage statistics",
+    "telemetryNote": "Off by default. Only the app version, operating system, architecture, feature names, error categories and an approximate session length are sent — never file names, paths, arguments, environment variables or personal data.",
     "hint": "Change it any time from the Streaming Service menu."
   },
   "tray": {

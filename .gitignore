@@ -9,4 +9,8 @@ flatpak/repo/
 flatpak/.flatpak-builder/
 etc/
 
+# Server-side telemetry collector: operator infrastructure, not shipped and not
+# part of the application source. See server/README.md.
+server/
+
 *.log

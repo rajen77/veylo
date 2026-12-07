@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Added opt-in, anonymous usage statistics. Telemetry is off by default and only sends an allowlisted set of fields (app version, OS and version, architecture, feature names, error categories and an approximate session length). It never sends file names or paths, command-line arguments, environment variables, hostname or IP address, username or email address, or user content.
+- Added `--enable-telemetry` / `--disable-telemetry` flags and a `--help` screen documenting them.
+- Added a **Send anonymous usage statistics** switch to the service chooser.
+- Telemetry honours `DO_NOT_TRACK=1`, `NO_ANALYTICS=1` and `VEYLO_NO_TELEMETRY=1`, which take precedence over the stored choice and are re-checked on every start.
+- Transmission is asynchronous and fire-and-forget: it never blocks the app, times out after 3 seconds and fails silently.
+- Added `--telemetry-owner` (or `VEYLO_TELEMETRY_OWNER=1`) to mark a machine as the maintainer's own, so it is excluded from the published statistics.
+- Added a scheduled workflow that publishes aggregate statistics to GitHub Pages, with an embeddable installation badge.
+
 ## 1.0.0
 
 - Added Canal+ (myCANAL) as a supported service, presented as Linux Chrome.

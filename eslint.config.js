@@ -13,6 +13,8 @@ module.exports = [
       'flatpak/node-sources.json',
       'assets/**',
       'dist/**',
+      // Operator-side telemetry collector; not part of the application.
+      'server/**',
     ],
   },
   js.configs.recommended,
@@ -55,9 +57,9 @@ module.exports = [
     },
   },
   {
-    // The preload script is evaluated inside the renderer, so it sees the DOM
-    // globals rather than Node's.
-    files: ['src/preload.js', 'src/menu-popup-renderer.js'],
+    // The preload script and the GitHub Pages snapshot templates are evaluated
+    // inside a renderer, so they see the DOM globals rather than Node's.
+    files: ['src/preload.js', 'src/menu-popup-renderer.js', '.github/telemetry-pages/*.js'],
     languageOptions: {
       globals: {
         document: 'readonly',
@@ -68,6 +70,8 @@ module.exports = [
         CSS: 'readonly',
         crypto: 'readonly',
         getComputedStyle: 'readonly',
+        fetch: 'readonly',
+        location: 'readonly',
       },
     },
   },

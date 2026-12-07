@@ -7,9 +7,17 @@ const { shouldDisableSandbox } = require('./sandbox');
 
 const { app, BrowserWindow, components, dialog, ipcMain, Menu, screen } = require('electron');
 const log = require('./logger');
+const { HELP, wantsHelp } = require('./help');
 
 // Packaged builds do not pass through the development launcher.
 disallowUnusableSandbox();
+
+// The deb, snap and Flatpak builds start Electron directly, so --help and the
+// first-run telemetry prompt are handled here as well as in scripts/launch.js.
+if (wantsHelp(process.argv.slice(1))) {
+  process.stdout.write(HELP);
+  app.exit(0);
+}
 
 function disallowUnusableSandbox() {
   const { disable, reason, helper } = shouldDisableSandbox();
@@ -41,6 +49,7 @@ const prefsStore = require('./prefs');
 const { pickService, focusPicker } = require('./picker');
 const { load: loadWindowState, saveDisplay } = require('./window-state');
 const { serviceFromArgv } = require('./cli');
+const { Telemetry, consentFromArgv, ownerFromArgv, promptForConsent } = require('./telemetry');
 const i18n = require('./i18n');
 
 // Avoid competing MPRIS entries and Widevine sessions.
@@ -62,7 +71,21 @@ if (!gotLock) {
 app.setName('veylo');
 app.setAppUserModelId('io.github.veylo.Client');
 
+// Anonymous usage statistics: off unless the user opted in. The launcher has
+// already stored any --enable-telemetry / --disable-telemetry choice.
+const telemetry = new Telemetry({ version: app.getVersion() });
+const telemetryFlag = consentFromArgv(process.argv.slice(1));
+if (telemetryFlag !== null) telemetry.setEnabled(telemetryFlag);
+// VEYLO_TELEMETRY_OWNER=1 covers the launcher path, where the flag is consumed
+// before Electron starts; the flag covers direct invocations of the binary.
+if (ownerFromArgv(process.argv.slice(1)) || process.env.VEYLO_TELEMETRY_OWNER === '1') {
+  telemetry.markOwner();
+}
+telemetry.recordCommand('app:start');
+
 let prefs = prefsStore.load();
+// telemetry.conf is authoritative; keep the chooser's copy in step with it.
+prefs = { ...prefs, telemetry: telemetry.enabled };
 const cliService = serviceFromArgv(process.argv.slice(1));
 let activeService = cliService || resolveService(prefs.lastServiceId);
 let switching = false;
@@ -188,6 +211,7 @@ async function switchService(id, confirmed = false, displayId = null) {
       return;
     }
     log.info(`Switching service: ${activeService.name} → ${next.name}`);
+    telemetry.recordCommand('service:switch');
     activeService = next;
     prefs = { ...prefs, lastServiceId: next.id };
     prefsStore.save(prefs);
@@ -216,6 +240,11 @@ function changePickerPrefs(action, arrangement) {
   } else if (action === 'theme' && prefsStore.isTheme(arrangement)) {
     prefs = { ...prefs, theme: arrangement };
     windowController.titlebar.setTheme(arrangement);
+    telemetry.recordCommand('prefs:theme');
+  } else if (action === 'telemetry' && typeof arrangement === 'boolean') {
+    telemetry.setEnabled(arrangement);
+    prefs = { ...prefs, telemetry: arrangement };
+    log.info(`Telemetry ${arrangement ? 'enabled' : 'disabled'} from the service chooser`);
   } else if (action === 'save' && arrangement &&
     Array.isArray(arrangement.favorites) && Array.isArray(arrangement.serviceOrder) &&
     [...arrangement.favorites, ...arrangement.serviceOrder].every((id) => typeof id === 'string' && getService(id))) {
@@ -278,6 +307,8 @@ function cleanup() {
   if (cleanedUp) return;
   cleanedUp = true;
   switching = true; // the window is going away on purpose; keep the lock
+  // Fire-and-forget: never delays shutdown, never reports failure.
+  telemetry.flush();
   updater.stop();
   playback.stop();
   tray.destroy();
@@ -309,11 +340,21 @@ function shutdown(code) {
 
 app.whenReady().then(async () => {
   log.info(`Veylo ${app.getVersion()}`);
+
+  // Packaged builds never run the launcher, so ask here on the first start.
+  if (!telemetry.decided) {
+    try {
+      await promptForConsent();
+    } catch (err) {
+      log.debug('Telemetry prompt skipped:', err.message);
+    }
+  }
   log.info(`Electron ${process.versions.electron}, Chromium ${process.versions.chrome}`);
   log.info(`Service: ${activeService.name} (auto-open ${prefs.autoOpen ? 'on' : 'off'})`);
   i18n.setLanguage(i18n.resolve(prefs.language, app.getLocale()));
   // Electron's locale can be empty in a sandbox.
   log.info(`Language: ${i18n.language()} (preference: ${prefs.language}, system: ${app.getLocale() || process.env.LANGUAGE || process.env.LC_ALL || process.env.LANG || 'unknown'})`);
+  log.info(`Telemetry: ${telemetry.enabled ? 'enabled' : 'disabled'} (${telemetry.consent.source})`);
   if (process.platform !== 'linux') {
     log.warn('This client targets Linux; other platforms are untested.');
   }
@@ -396,6 +437,7 @@ app.on('before-quit', () => {
 });
 
 process.on('uncaughtException', (err) => {
+  telemetry.recordError(err);
   log.error('Uncaught exception:', err.stack || err.message);
 });
 
@@ -406,5 +448,6 @@ process.on('unhandledRejection', (reason) => {
     log.debug('A desktop D-Bus service is unavailable; MPRIS extras are limited:', reason.text || name);
     return;
   }
+  telemetry.recordError(reason);
   log.error('Unhandled rejection:', reason);
 });

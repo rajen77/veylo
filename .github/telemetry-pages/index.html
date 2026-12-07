@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veylo — anonymous usage statistics</title>
+<meta name="description" content="Aggregate, opt-in usage statistics for Veylo.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Veylo usage statistics</h1>
+  <p class="intro">
+    Aggregate numbers only, collected from installations that explicitly opted
+    in. No IP addresses, file paths, arguments or personal data are stored, and
+    the maintainer's own machines are excluded.
+  </p>
+</header>
+
+<main>
+  <section class="cards" id="summary"><p class="loading">Loading…</p></section>
+
+  <section>
+    <h2>Activity</h2>
+    <div id="chart" class="chart"></div>
+  </section>
+
+  <div class="grid">
+    <section><h2>Versions</h2><table id="versions"></table></section>
+    <section><h2>Platforms</h2><table id="platforms"></table></section>
+  </div>
+
+  <section>
+    <h2>How this data is collected</h2>
+    <p>
+      Veylo asks once, on first start in a terminal, whether it may send
+      anonymous usage statistics. Nothing is sent unless you say yes, and the
+      choice can be reversed at any time with
+      <code>veylo --disable-telemetry</code>.
+    </p>
+    <p>
+      The data is limited to the application version, the operating system and
+      version, the CPU architecture, the names of the features you use, error
+      categories and an approximate session length. Read the
+      <a href="https://github.com/rajen77/veylo#telemetry">Telemetry section</a>
+      of the README for the full list.
+    </p>
+  </section>
+</main>
+
+<footer id="status"></footer>
+<script src="app.js"></script>
+</body>
+</html>

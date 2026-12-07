@@ -255,7 +255,7 @@ it('closes via the button or Escape, including when the theme selector is focuse
   const actions = [];
   let stateListener;
   const elements = {};
-  for (const id of ['auto', 'hide-unavailable', 'theme', 'arrange', 'close', 'support']) {
+  for (const id of ['auto', 'hide-unavailable', 'theme', 'telemetry', 'arrange', 'close', 'support']) {
     elements[id] = {
       dataset: {}, listeners: {},
       addEventListener(type, callback) { this.listeners[type] = callback; },

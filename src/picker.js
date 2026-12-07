@@ -229,6 +229,7 @@ function pickerState(prefs, country, editing = false) {
     favorites: prefs.favorites,
     hideUnavailable: prefs.hideUnavailable,
     theme: isTheme(prefs.theme) ? prefs.theme : 'system',
+    telemetry: prefs.telemetry === true,
     editing,
   };
 }
@@ -331,6 +332,7 @@ function buildHtml({ services, lastServiceId, prefs, country }) {
   .preferences-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
   .preferences h2 { margin: 0; font-size: 16px; font-weight: 600; }
   .preference-rows { margin-top: var(--space-1); }
+  .telemetry-note { margin: var(--space-1) 0 0; font-size: 12px; line-height: 1.4; color: var(--text-secondary); }
   .auto {
     -webkit-app-region: no-drag;
     display: flex; align-items: center; justify-content: space-between;
@@ -411,7 +413,12 @@ function buildHtml({ services, lastServiceId, prefs, country }) {
           <option value="dark">${escapeHtml(t('picker.themeDark'))}</option>
         </select>
       </label>
+      <label class="auto">
+        <input type="checkbox" id="telemetry" role="switch"${prefs.telemetry ? ' checked' : ''}>
+        <span>${escapeHtml(t('picker.telemetry'))}</span>
+      </label>
     </div>
+    <p class="telemetry-note">${escapeHtml(t('picker.telemetryNote'))}</p>
   </section>
   <div class="hint">${escapeHtml(t('picker.hint'))}</div>
   <div class="support">
@@ -426,6 +433,7 @@ function buildHtml({ services, lastServiceId, prefs, country }) {
       var grid = document.querySelector('.cards');
       var hide = document.getElementById('hide-unavailable');
       var theme = document.getElementById('theme');
+      var telemetry = document.getElementById('telemetry');
       var arrange = document.getElementById('arrange');
       var editing = false;
       var tiles = Array.prototype.slice.call(document.querySelectorAll('.tile'));
@@ -436,6 +444,7 @@ function buildHtml({ services, lastServiceId, prefs, country }) {
         arrange.setAttribute('aria-pressed', String(editing));
         hide.checked = state.hideUnavailable;
         theme.value = state.theme;
+        telemetry.checked = state.telemetry;
         document.documentElement.dataset.veyloTheme = state.theme;
         tiles.forEach(function (tile) {
           var id = tile.dataset.id;
@@ -471,6 +480,7 @@ function buildHtml({ services, lastServiceId, prefs, country }) {
       document.getElementById('support').addEventListener('click', function () { api.support(); });
       hide.addEventListener('change', function () { api.change('hide', hide.checked); });
       theme.addEventListener('change', function () { api.change('theme', theme.value); });
+      telemetry.addEventListener('change', function () { api.change('telemetry', telemetry.checked); });
       grid.addEventListener('click', function (event) {
         var button = event.target.closest('button');
         if (!button) return;
@@ -628,6 +638,13 @@ function pickService({ services, lastServiceId, prefs, country, onChange, confir
         }
         currentPrefs = onChange(action, id);
         if (draft) draft = { ...draft, theme: currentPrefs.theme };
+      } else if (action === 'telemetry') {
+        if (typeof id !== 'boolean') {
+          log.warn('Invalid picker telemetry preference');
+          return;
+        }
+        currentPrefs = onChange(action, id);
+        if (draft) draft = { ...draft, telemetry: currentPrefs.telemetry };
       } else if (draft && services.some((service) => service.id === id) && action === 'favorite') {
         const favorites = new Set(draft.favorites);
         if (favorites.has(id)) favorites.delete(id);

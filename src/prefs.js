@@ -38,6 +38,8 @@ function load(file = prefsFile()) {
     serviceOrder: serviceIds(raw.serviceOrder),
     hideUnavailable: raw.hideUnavailable === true,
     theme: isTheme(raw.theme) ? raw.theme : 'system',
+    // Mirrors telemetry.conf so the chooser can show the current state.
+    telemetry: raw.telemetry === true,
   };
 }
 
