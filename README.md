@@ -47,7 +47,7 @@ browser spends on everything else.
 - Flatpak packaging, an Ubuntu PPA and an update check against the GitHub releases (override with `VEYLO_UPDATE_FEED`)
 - Favorite services, custom ordering and optional hiding of region-restricted services (see [Regional availability](#regional-availability))
 - Optional Patreon support for the independent developer, available from the chooser and About dialog
-- Opt-in, anonymous usage statistics — off by default (see [Telemetry](#telemetry))
+- Anonymous usage statistics — on by default, opt out any time (see [Telemetry](#telemetry))
 
 Choose System, Light or Dark under **Appearance** in the service chooser.
 This changes Veylo's chooser, title bar and application menu without changing
@@ -58,9 +58,10 @@ Escape finishes arranging first.
 
 ## Telemetry
 
-Veylo can send **anonymous usage statistics** to help improve the software. It
-is **off by default**: nothing is transmitted until you explicitly opt in, and
-the choice is stored locally so you are asked only once.
+Veylo sends **anonymous usage statistics** to help improve the software. It
+is **on by default**: the first run explains what is sent and how to turn it
+off, and the choice is stored locally so you are asked only once. You can opt
+out at any time.
 
 ### What is collected
 
@@ -92,25 +93,25 @@ and it is configured not to log client IP addresses.
 
 ### Turning it on or off
 
-Telemetry is disabled by default. To enable it, use any of:
-
-```bash
-veylo --enable-telemetry          # one-off flag
-```
-
-or the **Send anonymous usage statistics** switch in the service chooser, or by
-setting `enabled = true` in `~/.config/veylo/telemetry.conf`.
-
-To disable it again:
+Telemetry is enabled by default. To turn it off, use any of:
 
 ```bash
 veylo --disable-telemetry         # one-off flag
 ```
 
+or the **Send anonymous usage statistics** switch in the service chooser, or by
+setting `enabled = false` in `~/.config/veylo/telemetry.conf`.
+
+To turn it back on:
+
+```bash
+veylo --enable-telemetry          # one-off flag
+```
+
 ### Opt-out signals
 
-These environment variables **always win**, even if you previously opted in,
-and they are re-checked on every start:
+These environment variables **always win**, even if you previously enabled
+telemetry, and they are re-checked on every start:
 
 ```bash
 export DO_NOT_TRACK=1             # the cross-project standard

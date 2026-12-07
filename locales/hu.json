@@ -117,7 +117,7 @@
     "themeLight": "Világos",
     "themeDark": "Sötét",
     "telemetry": "Névtelen használati statisztika küldése",
-    "telemetryNote": "Alapértelmezésben kikapcsolva. Csak az alkalmazás verziója, az operációs rendszer, az architektúra, a funkciók neve, a hibatípusok és egy hozzávetőleges munkamenet-hossz kerül elküldésre — soha nem fájlnevek, elérési utak, paraméterek, környezeti változók vagy személyes adatok.",
+    "telemetryNote": "Alapértelmezésben bekapcsolva. Csak az alkalmazás verziója, az operációs rendszer, az architektúra, a funkciók neve, a hibatípusok és egy hozzávetőleges munkamenet-hossz kerül elküldésre — soha nem fájlnevek, elérési utak, paraméterek, környezeti változók vagy személyes adatok.",
     "hint": "Ezt bármikor módosíthatod a Streaming szolgáltatás menüben."
   },
   "tray": {

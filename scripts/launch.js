@@ -28,7 +28,7 @@ function resolveElectronBinary() {
   return path.join(projectRoot, 'node_modules', 'electron', 'dist', 'electron');
 }
 
-// The first run asks once, and only when a terminal is attached.
+// The first run notifies once, and only when a terminal is attached.
 async function settleTelemetryConsent(userArgs) {
   const requested = consentFromArgv(userArgs);
   if (requested !== null) {

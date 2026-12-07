@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added opt-in, anonymous usage statistics. Telemetry is off by default and only sends an allowlisted set of fields (app version, OS and version, architecture, feature names, error categories and an approximate session length). It never sends file names or paths, command-line arguments, environment variables, hostname or IP address, username or email address, or user content.
+- Added anonymous usage statistics, **on by default** with a one-time first-run notice and an easy opt-out. Only an allowlisted set of fields is sent (app version, OS and version, architecture, feature names, error categories and an approximate session length). It never sends file names or paths, command-line arguments, environment variables, hostname or IP address, username or email address, or user content.
 - Added `--enable-telemetry` / `--disable-telemetry` flags and a `--help` screen documenting them.
 - Added a **Send anonymous usage statistics** switch to the service chooser.
 - Telemetry honours `DO_NOT_TRACK=1`, `NO_ANALYTICS=1` and `VEYLO_NO_TELEMETRY=1`, which take precedence over the stored choice and are re-checked on every start.

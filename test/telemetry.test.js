@@ -18,6 +18,7 @@ const {
   ensureId,
   errorCategory,
   optOutReason,
+  promptForConsent,
   readConfig,
   resolveConsent,
   send,
@@ -44,11 +45,23 @@ function freshDir() {
   return dir;
 }
 
+// A fake interactive terminal that answers the first-run notice with `answer`.
+function ttyPair(answer) {
+  const { PassThrough } = require('node:stream');
+  const input = new PassThrough();
+  const output = new PassThrough();
+  input.isTTY = true;
+  output.isTTY = true;
+  output.resume();
+  input.end(answer);
+  return { input, output };
+}
+
 describe('telemetry consent', () => {
-  it('is disabled by default', () => {
+  it('is enabled by default', () => {
     const dir = freshDir();
     const telemetry = new Telemetry({ dir, env: {} });
-    assert.equal(telemetry.enabled, false);
+    assert.equal(telemetry.enabled, true);
     assert.equal(telemetry.decided, false);
   });
 
@@ -93,10 +106,26 @@ describe('telemetry consent', () => {
   it('persists a change made at runtime', () => {
     const dir = freshDir();
     const telemetry = new Telemetry({ dir, env: {} });
-    assert.equal(telemetry.enabled, false);
-    telemetry.setEnabled(true);
     assert.equal(telemetry.enabled, true);
-    assert.equal(new Telemetry({ dir, env: {} }).enabled, true);
+    telemetry.setEnabled(false);
+    assert.equal(telemetry.enabled, false);
+    assert.equal(new Telemetry({ dir, env: {} }).enabled, false);
+  });
+
+  it('keeps telemetry on when the first-run notice is accepted', async () => {
+    const dir = freshDir();
+    const file = path.join(dir, 'telemetry.conf');
+    const { input, output } = ttyPair('\n');
+    assert.equal(await promptForConsent({ file, input, output }), true);
+    assert.equal(readConfig(file), true);
+  });
+
+  it('turns telemetry off when the first-run notice is declined', async () => {
+    const dir = freshDir();
+    const file = path.join(dir, 'telemetry.conf');
+    const { input, output } = ttyPair('n\n');
+    assert.equal(await promptForConsent({ file, input, output }), false);
+    assert.equal(readConfig(file), false);
   });
 });
 
@@ -268,8 +297,9 @@ describe('telemetry allowlist', () => {
 });
 
 describe('telemetry transmission', () => {
-  it('sends nothing before consent is given', () => {
+  it('sends nothing once the user opts out', () => {
     const dir = freshDir();
+    writeConfig(false, path.join(dir, 'telemetry.conf'));
     let called = false;
     const telemetry = new Telemetry({
       dir,
@@ -281,9 +311,8 @@ describe('telemetry transmission', () => {
     assert.equal(called, false);
   });
 
-  it('posts the payload once consent is given', async () => {
+  it('posts the payload by default', async () => {
     const dir = freshDir();
-    writeConfig(true, path.join(dir, 'telemetry.conf'));
     const calls = [];
     const telemetry = new Telemetry({
       dir,

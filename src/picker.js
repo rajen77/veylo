@@ -229,7 +229,7 @@ function pickerState(prefs, country, editing = false) {
     favorites: prefs.favorites,
     hideUnavailable: prefs.hideUnavailable,
     theme: isTheme(prefs.theme) ? prefs.theme : 'system',
-    telemetry: prefs.telemetry === true,
+    telemetry: prefs.telemetry !== false,
     editing,
   };
 }

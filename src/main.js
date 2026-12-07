@@ -71,8 +71,9 @@ if (!gotLock) {
 app.setName('veylo');
 app.setAppUserModelId('io.github.veylo.Client');
 
-// Anonymous usage statistics: off unless the user opted in. The launcher has
-// already stored any --enable-telemetry / --disable-telemetry choice.
+// Anonymous usage statistics: on by default, off once the user opts out. The
+// launcher has already stored any --enable-telemetry / --disable-telemetry
+// choice.
 const telemetry = new Telemetry({ version: app.getVersion() });
 const telemetryFlag = consentFromArgv(process.argv.slice(1));
 if (telemetryFlag !== null) telemetry.setEnabled(telemetryFlag);
@@ -341,7 +342,7 @@ function shutdown(code) {
 app.whenReady().then(async () => {
   log.info(`Veylo ${app.getVersion()}`);
 
-  // Packaged builds never run the launcher, so ask here on the first start.
+  // Packaged builds never run the launcher, so notify here on the first start.
   if (!telemetry.decided) {
     try {
       await promptForConsent();

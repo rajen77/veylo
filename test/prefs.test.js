@@ -36,7 +36,7 @@ function writePrefs(name, value) {
 describe('prefs', () => {
   it('returns the defaults when the file does not exist', () => {
     const prefs = load(path.join(tmpDir, 'missing.json'));
-    assert.deepEqual(prefs, { lastServiceId: 'disneyplus', autoOpen: false, language: 'auto', favorites: [], serviceOrder: [], hideUnavailable: false, theme: 'system', telemetry: false });
+    assert.deepEqual(prefs, { lastServiceId: 'disneyplus', autoOpen: false, language: 'auto', favorites: [], serviceOrder: [], hideUnavailable: false, theme: 'system', telemetry: true });
   });
 
   it('rejects an unknown service id and an empty language', () => {
@@ -55,7 +55,7 @@ describe('prefs', () => {
     const file = path.join(tmpDir, 'corrupt.json');
     fs.writeFileSync(file, '{not json');
     const prefs = load(file);
-    assert.deepEqual(prefs, { lastServiceId: 'disneyplus', autoOpen: false, language: 'auto', favorites: [], serviceOrder: [], hideUnavailable: false, theme: 'system', telemetry: false });
+    assert.deepEqual(prefs, { lastServiceId: 'disneyplus', autoOpen: false, language: 'auto', favorites: [], serviceOrder: [], hideUnavailable: false, theme: 'system', telemetry: true });
   });
 
   it('round-trips valid values', () => {
@@ -63,6 +63,11 @@ describe('prefs', () => {
     const prefs = { lastServiceId: 'netflix', autoOpen: true, language: 'hu', favorites: ['plex'], serviceOrder: ['plex', 'netflix'], hideUnavailable: true, theme: 'dark', telemetry: true };
     save(prefs, file);
     assert.deepEqual(load(file), prefs);
+  });
+
+  it('keeps an explicit telemetry opt-out', () => {
+    const file = writePrefs('telemetry-off.json', { telemetry: false });
+    assert.equal(load(file).telemetry, false);
   });
 
   it('uses the system theme for old or invalid preferences', () => {

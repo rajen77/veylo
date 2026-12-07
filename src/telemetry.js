@@ -1,10 +1,11 @@
 'use strict';
 
 /**
- * Anonymous, opt-in usage statistics.
+ * Anonymous, opt-out usage statistics.
  *
  * Rules this module implements (see etc/telemetria.md):
- *  - Nothing is transmitted before the user gives explicit consent.
+ *  - Statistics are on by default; the first run explains this and how to
+ *    turn them off, and the choice is stored locally.
  *  - Only the allowlisted fields below ever leave the machine.
  *  - Sending is fire-and-forget: it never blocks the app and never reports
  *    errors to the user. A failed request is silently discarded.
@@ -81,7 +82,7 @@ const SESSION_OVERFLOW = 'over 2 hours';
 
 const PROMPT_TEXT = [
   '',
-  'Veylo can send anonymous usage statistics to help improve the software.',
+  'Veylo sends anonymous usage statistics to help improve the software.',
   '',
   '  Collected:      app version, operating system and version, architecture,',
   '                  which features you use (names only), error categories,',
@@ -93,8 +94,8 @@ const PROMPT_TEXT = [
   'We do not collect personal data. The statistics are anonymous and are used',
   'only to understand which features are worth maintaining.',
   '',
-  'You can change this at any time:',
-  '  - run Veylo with --enable-telemetry or --disable-telemetry',
+  'You can turn this off at any time:',
+  '  - run Veylo with --disable-telemetry',
   '  - set VEYLO_NO_TELEMETRY=1, DO_NOT_TRACK=1 or NO_ANALYTICS=1',
   `  - edit ${path.join('~', '.config', APP_NAME, CONFIG_FILE)}`,
   '',
@@ -164,14 +165,15 @@ function writeConfig(enabled, file = configFile()) {
 
 /**
  * Resolves the effective consent. Environment opt-outs win over the stored
- * choice, and an unset configuration means "not enabled".
+ * choice, and an unset configuration means "enabled": statistics are on by
+ * default and the user opts out.
  */
 function resolveConsent({ env = process.env, config = null } = {}) {
   const variable = optOutReason(env);
   if (variable) return { enabled: false, source: 'environment', variable };
   if (config === true) return { enabled: true, source: 'config' };
   if (config === false) return { enabled: false, source: 'config' };
-  return { enabled: false, source: 'default' };
+  return { enabled: true, source: 'default' };
 }
 
 /** Returns the installation UUID, generating and storing it on first use. */
@@ -303,12 +305,13 @@ async function promptForConsent({ file = configFile(), input = process.stdin, ou
   const answer = await new Promise((resolve) => {
     const readline = require('node:readline');
     const rl = readline.createInterface({ input, output });
-    rl.question('Send anonymous usage statistics? [y/N] ', (value) => {
+    rl.question('Keep sending anonymous usage statistics? [Y/n] ', (value) => {
       rl.close();
       resolve(value);
     });
   });
-  const enabled = /^y(es)?$/i.test(String(answer).trim());
+  // Statistics are on by default, so only an explicit "no" turns them off.
+  const enabled = !/^n(o)?$/i.test(String(answer).trim());
   writeConfig(enabled, file);
   output.write(enabled
     ? 'Thank you. You can turn this off at any time with --disable-telemetry.\n\n'
@@ -421,7 +424,7 @@ class Telemetry {
 
   /**
    * Sends the collected data without blocking the caller. Returns false when
-   * nothing was sent, which is the case until the user opts in.
+   * nothing was sent, which is the case once the user opts out.
    */
   flush() {
     if (!this.enabled || !this.endpoint) return false;

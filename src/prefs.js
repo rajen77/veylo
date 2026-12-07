@@ -39,7 +39,8 @@ function load(file = prefsFile()) {
     hideUnavailable: raw.hideUnavailable === true,
     theme: isTheme(raw.theme) ? raw.theme : 'system',
     // Mirrors telemetry.conf so the chooser can show the current state.
-    telemetry: raw.telemetry === true,
+    // Statistics are on by default; only an explicit false turns them off.
+    telemetry: raw.telemetry !== false,
   };
 }
 

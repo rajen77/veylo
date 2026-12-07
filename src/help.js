@@ -13,7 +13,7 @@ Usage: veylo [options]
 
 Options:
   --service <id>                 open the given service directly
-  --enable-telemetry             send anonymous usage statistics
+  --enable-telemetry             send anonymous usage statistics (default)
   --disable-telemetry            do not send any usage statistics
   --telemetry-owner              mark this machine as your own (maintainers)
   --disable-hardware-acceleration
@@ -22,7 +22,7 @@ Options:
   --veylo-diagnostics            verbose logging and GPU report
   -h, --help                     show this help
 
-Telemetry is off by default and only ever sends anonymous data: the app
+Telemetry is on by default and only ever sends anonymous data: the app
 version, operating system and version, architecture, the names of the features
 you use, error categories and an approximate session length. It never sends
 file names or paths, command-line arguments, environment variables, hostname or
