@@ -363,6 +363,59 @@ describe('telemetry transmission', () => {
     assert.equal(settled, false);
   });
 
+  it('flushAndWait resolves only after the request has finished', async () => {
+    const dir = freshDir();
+    writeConfig(true, path.join(dir, 'telemetry.conf'));
+    let settled = false;
+    const telemetry = new Telemetry({
+      dir,
+      env: {},
+      fetchImpl: () => new Promise((resolve) => {
+        setTimeout(() => { settled = true; resolve({ ok: true }); }, 20);
+      }),
+    });
+    telemetry.recordCommand('app:start');
+    const pending = telemetry.flushAndWait();
+    assert.equal(settled, false, 'must not resolve before the request completes');
+    assert.equal(await pending, true);
+    assert.equal(settled, true);
+  });
+
+  it('flushAndWait reports the collector response', async () => {
+    const dir = freshDir();
+    writeConfig(true, path.join(dir, 'telemetry.conf'));
+    const telemetry = new Telemetry({
+      dir,
+      env: {},
+      fetchImpl: () => Promise.resolve({ ok: false, status: 500 }),
+    });
+    assert.equal(await telemetry.flushAndWait(), false);
+  });
+
+  it('flushAndWait sends nothing once the user opts out', async () => {
+    const dir = freshDir();
+    writeConfig(false, path.join(dir, 'telemetry.conf'));
+    let called = false;
+    const telemetry = new Telemetry({
+      dir,
+      env: {},
+      fetchImpl: () => { called = true; return Promise.resolve({ ok: true }); },
+    });
+    assert.equal(await telemetry.flushAndWait(), false);
+    assert.equal(called, false);
+  });
+
+  it('flushAndWait never throws when the request fails', async () => {
+    const dir = freshDir();
+    writeConfig(true, path.join(dir, 'telemetry.conf'));
+    const telemetry = new Telemetry({
+      dir,
+      env: {},
+      fetchImpl: () => Promise.reject(new Error('offline')),
+    });
+    assert.equal(await telemetry.flushAndWait(), false);
+  });
+
   it('uses a short timeout', async () => {
     const calls = [];
     await send({ id: 'x' }, {

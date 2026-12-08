@@ -4,18 +4,19 @@
 
 A lightweight desktop client for streaming services on Linux — Disney+,
 Netflix, Max, Apple TV+, Prime Video, SkyShowtime, Crunchyroll, Pluto TV, Tubi,
-Peacock, Paramount+, Canal+, Rakuten Viki, KOCOWA+, Youku, Bilibili, YouTube,
-YouTube Music and Plex — built on
+Peacock, Paramount+, Canal+, Rakuten Viki, KOCOWA+, Youku, Bilibili, sweet.tv,
+Kanopy, Stremio, YouTube, YouTube Music and Plex — built on
 [Electron for Content Security](https://github.com/castlabs/electron-releases)
 (castLabs' Electron fork) so that protected playback works through Widevine.
 
 > **Unofficial.** This client is not endorsed by, sponsored by, or connected to
 > Disney, Netflix, Warner Bros. Discovery, Apple, Amazon, Paramount, NBCUniversal,
-> Fox, Canal+, Rakuten, KOCOWA, Alibaba, Bilibili, Google, Plex, or their parent
-> companies. "Disney+", "Netflix", "Max", "Apple TV+", "Prime Video",
-> "SkyShowtime", "Crunchyroll", "Pluto TV", "Tubi", "Peacock", "Paramount+",
-> "Canal+", "Rakuten Viki", "KOCOWA+", "Youku", "Bilibili", "YouTube",
-> "YouTube Music" and "Plex" are trademarks of their respective owners. The
+> Fox, Canal+, Rakuten, KOCOWA, Alibaba, Bilibili, sweet.tv, Kanopy, OverDrive,
+> Stremio, Google, Plex, or their parent companies. "Disney+", "Netflix", "Max",
+> "Apple TV+", "Prime Video", "SkyShowtime", "Crunchyroll", "Pluto TV", "Tubi",
+> "Peacock", "Paramount+", "Canal+", "Rakuten Viki", "KOCOWA+", "Youku",
+> "Bilibili", "sweet.tv", "Kanopy", "Stremio", "YouTube", "YouTube Music" and
+> "Plex" are trademarks of their respective owners. The
 > client renders each service's own web player; it does not bypass DRM or
 > reverse engineer any streaming service.
 
@@ -70,7 +71,7 @@ Only the following fields ever leave your machine:
 | Field | Example | Purpose |
 | --- | --- | --- |
 | Installation identifier | `1a9244ec-…` | A random UUID that counts each installation once |
-| Application version | `1.0.0` | Which releases are in use |
+| Application version | `1.1.0` | Which releases are in use |
 | Operating system and version | `Ubuntu 26.04` | Which platforms to support |
 | Architecture | `x64` | Which builds matter |
 | Features used | `app:start,service:switch` | Which parts are worth maintaining |
@@ -170,6 +171,9 @@ on its own.
 | KOCOWA+ | Linux Chrome | Plays on Linux as-is; the Americas, Europe and Oceania |
 | Youku | Linux Chrome | Plays on Linux as-is; the international site, offered without a country filter |
 | Bilibili | Linux Chrome | Plays on Linux as-is; offered without a country filter |
+| sweet.tv | Linux Chrome | Plays on Linux as-is; 19 markets in Central, Eastern and South-Eastern Europe |
+| Kanopy | Linux Chrome | Plays on Linux as-is; free with a participating library card or university login; offered without a country filter |
+| Stremio | Linux Chrome | No DRM; browses the addon catalogue and plays direct-link streams. Torrent and P2P playback needs the separate Stremio Service, which the allowlist does not reach |
 | YouTube | Linux Chrome | Experimental; Google sign-in and playback have not been verified |
 | YouTube Music | Linux Chrome | Experimental; Google sign-in and audio playback have not been verified; available in [listed regions](https://support.google.com/youtubemusic/answer/6313540) |
 | Plex | Linux Chrome | Experimental; sign-in, free content and personal media servers have not been verified |
@@ -203,6 +207,18 @@ filter; the mainland Chinese catalogue on `youku.com` is not reachable from
 outside China, and individual titles are still licensed per region.
 Bilibili is offered without a country filter; the site is reachable worldwide,
 but licensed anime and premium titles are still restricted per region.
+sweet.tv availability is marked using the markets the site publishes localised
+storefronts for; the catalogue and the language options differ between them, and
+a local subscription may be required.
+Kanopy is offered without a country filter; it is free with a participating
+public library card or university login, so the catalogue depends on the
+institution you sign in through.
+Stremio is offered without a country filter. It serves no DRM-protected content,
+so it plays without Widevine. Its addons supply media from arbitrary hosts, which
+the allowlist cannot cover: browsing the catalogue and playing direct-link
+streams (such as the YouTube and public-domain addons) works, while torrent and
+P2P playback needs the separate Stremio Service running on `127.0.0.1:11470`,
+which this client does not reach.
 YouTube and Plex are offered without a country filter; that does not guarantee
 that every title or feature is available everywhere.
 

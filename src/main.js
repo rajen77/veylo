@@ -302,18 +302,39 @@ async function showPicker() {
 
 let shuttingDown = false;
 let cleanedUp = false;
+let telemetryFlushed = false;
+let telemetryFlushPromise = null;
 
 // Both window close and app quit can reach cleanup.
 function cleanup() {
   if (cleanedUp) return;
   cleanedUp = true;
   switching = true; // the window is going away on purpose; keep the lock
-  // Fire-and-forget: never delays shutdown, never reports failure.
-  telemetry.flush();
   updater.stop();
   playback.stop();
   tray.destroy();
   windowController.destroy();
+}
+
+/**
+ * Sends the pending telemetry and waits for it, then runs the rest of the
+ * shutdown. Without the wait the process exits first and the event is lost.
+ * Bounded by the request timeout, so quitting is never delayed for long.
+ */
+async function cleanupAndFlush() {
+  await flushTelemetryOnce();
+  cleanup();
+}
+
+/**
+ * Sends the telemetry at most once, however many shutdown paths run. Returns
+ * the same promise to every caller so a concurrent quit cannot send twice.
+ */
+function flushTelemetryOnce() {
+  if (!telemetryFlushPromise) {
+    telemetryFlushPromise = telemetry.flushAndWait().catch(() => false);
+  }
+  return telemetryFlushPromise;
 }
 
 // Look up the current menu item at event time because rebuilding replaces it.
@@ -335,8 +356,8 @@ function shutdown(code) {
   if (shuttingDown) return;
   shuttingDown = true;
   log.info('Shutting down');
-  cleanup();
-  app.exit(code);
+  // Wait for the telemetry request before exiting; see cleanupAndFlush.
+  cleanupAndFlush().finally(() => app.exit(code));
 }
 
 app.whenReady().then(async () => {
@@ -430,11 +451,19 @@ app.on('window-all-closed', () => {
   shutdown(0);
 });
 
-app.on('before-quit', () => {
+app.on('before-quit', (event) => {
+  // Ctrl+Q and the tray's Quit use Electron's built-in quit, which does not go
+  // through shutdown(). Hold the quit until the telemetry request has been
+  // sent, then let it proceed.
+  if (telemetryFlushed) return;
+  event.preventDefault();
   shuttingDown = true;
   switching = true; // the window is going away on purpose; keep the lock
   windowController.persistState();
-  cleanup();
+  cleanupAndFlush().finally(() => {
+    telemetryFlushed = true;
+    app.quit();
+  });
 });
 
 process.on('uncaughtException', (err) => {
@@ -452,3 +481,12 @@ process.on('unhandledRejection', (reason) => {
   telemetry.recordError(reason);
   log.error('Unhandled rejection:', reason);
 });
+
+// A logout, `kill` or `systemctl stop` sends SIGTERM, which would otherwise
+// terminate the process before the telemetry request leaves the machine.
+for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) {
+  process.on(signal, () => {
+    log.info(`Received ${signal}; shutting down`);
+    shutdown(0);
+  });
+}

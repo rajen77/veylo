@@ -436,6 +436,24 @@ class Telemetry {
     }).catch(() => {});
     return true;
   }
+
+  /**
+   * Sends the collected data and resolves once the request has finished.
+   *
+   * `flush()` alone is not enough on the shutdown path: the process can exit
+   * before the request leaves the machine, which silently loses the event.
+   * Callers that are about to terminate should await this instead.
+   *
+   * @returns {Promise<boolean>} true when the collector accepted the payload
+   */
+  async flushAndWait() {
+    if (!this.enabled || !this.endpoint) return false;
+    return send(this.payload(), {
+      endpoint: this.endpoint,
+      fetchImpl: this.fetchImpl,
+      timeoutMs: this.timeoutMs,
+    });
+  }
 }
 
 module.exports = {

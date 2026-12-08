@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - Added anonymous usage statistics, **on by default** with a one-time first-run notice and an easy opt-out. Only an allowlisted set of fields is sent (app version, OS and version, architecture, feature names, error categories and an approximate session length). It never sends file names or paths, command-line arguments, environment variables, hostname or IP address, username or email address, or user content.
 - Added `--enable-telemetry` / `--disable-telemetry` flags and a `--help` screen documenting them.
@@ -8,6 +8,9 @@
 - Telemetry honours `DO_NOT_TRACK=1`, `NO_ANALYTICS=1` and `VEYLO_NO_TELEMETRY=1`, which take precedence over the stored choice and are re-checked on every start.
 - Transmission is asynchronous and fire-and-forget: it never blocks the app, times out after 3 seconds and fails silently.
 - Added `--telemetry-owner` (or `VEYLO_TELEMETRY_OWNER=1`) to mark a machine as the maintainer's own, so it is excluded from the user-facing statistics.
+- Added sweet.tv as a supported service, presented as Linux Chrome.
+- Added Kanopy as a supported service, presented as Linux Chrome.
+- Added Stremio as a supported service, presented as Linux Chrome.
 
 ## 1.0.0
 

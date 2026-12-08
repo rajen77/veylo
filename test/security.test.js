@@ -126,6 +126,70 @@ describe('isAllowed', () => {
     assert.equal(isExternal('https://www.bilibili.com/', bilibili), false);
   });
 
+  it('allows the sweet.tv hosts and refuses look-alike domains', () => {
+    const sweettv = getService('sweettv');
+    assert.equal(isAllowed('https://sweet.tv/', sweettv), true);
+    assert.equal(isAllowed('https://api.sweet.tv/TvService/OpenStream.json', sweettv), true);
+    assert.equal(isAllowed('https://assets.sweet.tv/_nuxt/entry.js', sweettv), true);
+    assert.equal(isAllowed('https://img.sweet.tv/cdn-cgi/image/format=auto/poster.webp', sweettv), true);
+    assert.equal(isAllowed('https://static.sweet.tv/images/icons/countries/HU.png', sweettv), true);
+    assert.equal(isAllowed('https://billing.sweet.tv/', sweettv), true);
+    assert.equal(isAllowed('https://checkout.sweet.tv/', sweettv), true);
+    assert.equal(isAllowed('https://stitch-eu.fastad.pro/main.m3u8?c=3960', sweettv), true);
+    assert.equal(isAllowed('https://sdk.privacy-center.org/loader.js', sweettv), true);
+    assert.equal(isAllowed('https://www.googletagmanager.com/gtm.js', sweettv), true);
+    assert.equal(isAllowed('https://sweet.tv.example.invalid/', sweettv), false);
+    assert.equal(isAllowed('https://evilsweet.tv/', sweettv), false);
+    assert.equal(isAllowed('https://evilfastad.pro/', sweettv), false);
+    assert.equal(isExternal('https://news.google.com/', sweettv), true);
+    assert.equal(isExternal('https://developers.facebook.com/', sweettv), true);
+    assert.equal(isExternal('https://sweet.tv/', sweettv), false);
+  });
+
+  it('allows the Kanopy hosts and refuses look-alike domains', () => {
+    const kanopy = getService('kanopy');
+    assert.equal(isAllowed('https://www.kanopy.com/', kanopy), true);
+    assert.equal(isAllowed('https://www.kanopy.com/kapi/handshake', kanopy), true);
+    assert.equal(isAllowed('https://auth.kanopy.com/', kanopy), true);
+    assert.equal(isAllowed('https://img.kanopy.com/poster.jpg', kanopy), true);
+    assert.equal(isAllowed('https://h264.kanopy.com/stream/segment.ts', kanopy), true);
+    assert.equal(isAllowed('https://kmanifest.kanopystreaming.com/manifest.mpd', kanopy), true);
+    assert.equal(isAllowed('https://www.kanopy.com.au/', kanopy), true);
+    assert.equal(isAllowed('https://kanopy-metrics.overdrive.com/', kanopy), true);
+    assert.equal(isAllowed('https://img.litix.io/', kanopy), true);
+    assert.equal(isAllowed('https://vjs.zencdn.net/video.min.js', kanopy), true);
+    assert.equal(isAllowed('https://fairplay.keyos.com/licence', kanopy), true);
+    assert.equal(isAllowed('https://www.googletagmanager.com/gtm.js', kanopy), true);
+    assert.equal(isAllowed('https://kanopy-ad362.firebaseio.com/', kanopy), true);
+    assert.equal(isAllowed('https://kanopy.com.example.invalid/', kanopy), false);
+    assert.equal(isAllowed('https://evilkanopy.com/', kanopy), false);
+    assert.equal(isAllowed('https://eviloverdrive.com/', kanopy), false);
+    assert.equal(isExternal('https://help.kanopy.com/', kanopy), true);
+    assert.equal(isExternal('https://lib.kanopy.com/', kanopy), true);
+    assert.equal(isExternal('https://apps.apple.com/app/id1205614510', kanopy), true);
+    assert.equal(isExternal('https://www.kanopy.com/', kanopy), false);
+  });
+
+  it('allows the Stremio hosts and refuses look-alike domains', () => {
+    const stremio = getService('stremio');
+    assert.equal(isAllowed('https://web.stremio.com/', stremio), true);
+    assert.equal(isAllowed('https://www.stremio.com/', stremio), true);
+    assert.equal(isAllowed('https://app.strem.io/', stremio), true);
+    assert.equal(isAllowed('https://v3-cinemeta.strem.io/manifest.json', stremio), true);
+    assert.equal(isAllowed('https://v3-channels.strem.io/manifest.json', stremio), true);
+    assert.equal(isAllowed('https://caching.stremio.net/publicdomainmovies.now.sh/manifest.json', stremio), true);
+    assert.equal(isAllowed('https://images.metahub.space/poster/medium/tt1234567/img', stremio), true);
+    assert.equal(isAllowed('https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js', stremio), true);
+    assert.equal(isAllowed('https://stremio.com.example.invalid/', stremio), false);
+    assert.equal(isAllowed('https://evilstremio.com/', stremio), false);
+    assert.equal(isAllowed('https://evilstrem.io/', stremio), false);
+    assert.equal(isAllowed('https://evilmetahub.space/', stremio), false);
+    assert.equal(isExternal('https://blog.stremio.com/', stremio), true);
+    assert.equal(isExternal('https://stremio.zendesk.com/', stremio), true);
+    assert.equal(isExternal('https://github.com/Stremio', stremio), true);
+    assert.equal(isExternal('https://web.stremio.com/', stremio), false);
+  });
+
   it('refuses other hosts, plain http and unparseable urls', () => {
     assert.equal(isAllowed('https://example.com/', disney), false);
     assert.equal(isAllowed('http://www.disneyplus.com/', disney), false);

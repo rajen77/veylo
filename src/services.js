@@ -548,6 +548,119 @@ const SERVICES = [
       'updream.cn',
     ],
   },
+  {
+    id: 'sweettv',
+    name: 'sweet.tv',
+    startUrl: 'https://sweet.tv/',
+    // The site renders its dark theme on this background.
+    backgroundColor: '#081016',
+    partition: 'persist:veylo-sweettv',
+    // The player picks Widevine on Chromium and only falls back to PlayReady
+    // elsewhere, so Linux plays as-is.
+    identity: 'linux',
+    // Markets the site publishes localised storefronts for. The API reports a
+    // wider list, but these are the ones with a browsable catalogue.
+    availableIn: [
+      'AL', 'BA', 'BG', 'CY', 'CZ', 'EE', 'GR', 'HR', 'HU', 'LT', 'LV',
+      'ME', 'MK', 'PL', 'RO', 'RS', 'SI', 'SK', 'UA',
+    ],
+    icon: path.join(__dirname, '..', 'assets', 'sweettv.jpg'),
+    allowedHostSuffixes: [
+      'sweet.tv', // site, API (api.sweet.tv), images, billing and checkout
+      'fastad.pro', // video CDN the stream API hands out (stitch-eu.fastad.pro)
+      'privacy-center.org', // Didomi consent SDK (sdk.privacy-center.org)
+      'googletagmanager.com', // tag manager and analytics
+      'googlesyndication.com', // advertising
+      'doubleclick.net', // advertising measurement
+      'cloudflareinsights.com', // audience measurement
+      'sentry.io', // error reporting
+      'clarity.ms', // session analytics
+      'tiktok.com', // advertising pixel
+      'tiktokw.us', // advertising pixel endpoint
+      'facebook.net', // advertising pixel
+      'amazonaws.com', // advertising pixel endpoint
+    ],
+    externalHostSuffixes: [
+      'developers.facebook.com',
+      'news.google.com',
+    ],
+  },
+  {
+    id: 'kanopy',
+    name: 'Kanopy',
+    startUrl: 'https://www.kanopy.com/',
+    // The site renders its dark theme on this background.
+    backgroundColor: '#000000',
+    partition: 'persist:veylo-kanopy',
+    // The player probes Widevine first and only falls back to PlayReady and
+    // FairPlay, so Linux plays as-is.
+    identity: 'linux',
+    icon: path.join(__dirname, '..', 'assets', 'kanopy.jpg'),
+    allowedHostSuffixes: [
+      'kanopy.com', // site, KAPI, sign-in, artwork and the media hosts
+      'kanopy.com.au', // Australian storefront
+      'kanopystreaming.com', // legacy domain and the manifest host
+      'overdrive.com', // Kanopy is an OverDrive company: metrics and geolocation
+      'litix.io', // video analytics (img.litix.io)
+      'zencdn.net', // video.js player bundle (vjs.zencdn.net)
+      'keyos.com', // Axinom KeyOS DRM licence service
+      'googletagmanager.com', // tag manager and analytics
+      'firebaseio.com', // realtime config (kanopy-ad362.firebaseio.com)
+      'firebaseapp.com', // Firebase auth handler
+    ],
+    externalHostSuffixes: [
+      'help.kanopy.com',
+      'lib.kanopy.com',
+      'careers.kanopy.com',
+      'press.kanopy.com',
+      'survey.alchemer.com',
+      'bcorp.com',
+      'plotthreadsshop.com',
+      'apps.apple.com',
+      'play.google.com',
+      'channelstore.roku.com',
+      'amazon.com',
+      'facebook.com',
+      'instagram.com',
+      'threads.net',
+      'bsky.app',
+    ],
+  },
+  {
+    id: 'stremio',
+    name: 'Stremio',
+    startUrl: 'https://web.stremio.com/',
+    // The site renders its dark theme on this background.
+    backgroundColor: '#0c0b11',
+    partition: 'persist:veylo-stremio',
+    // Stremio serves no DRM-protected content, so the platform claim only
+    // affects site compatibility.
+    identity: 'linux',
+    icon: path.join(__dirname, '..', 'assets', 'stremio.jpg'),
+    allowedHostSuffixes: [
+      'stremio.com', // site and the web app shell
+      'strem.io', // addon catalogue, metadata and artwork (v3-cinemeta, yt)
+      'stremio.net', // addon cache (caching.stremio.net)
+      'metahub.space', // poster and backdrop images (images.metahub.space)
+      'appleid.cdn-apple.com', // Sign in with Apple
+    ],
+    externalHostSuffixes: [
+      'blog.stremio.com',
+      'stremio.zendesk.com',
+      'github.com',
+      'reddit.com',
+      'facebook.com',
+      'instagram.com',
+      'twitter.com',
+      'x.com',
+      'youtube.com',
+      'twitch.tv',
+      'imdb.com',
+      'netflix.com',
+      'amazon.com',
+      'play.google.com',
+    ],
+  },
 ];
 
 const DEFAULT_SERVICE_ID = 'disneyplus';

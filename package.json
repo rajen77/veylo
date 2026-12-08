@@ -1,6 +1,6 @@
 {
   "name": "veylo",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Lightweight streaming desktop client for Linux, built on Electron for Content Security (Widevine).",
   "license": "MIT",
   "private": true,

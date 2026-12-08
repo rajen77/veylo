@@ -32,6 +32,14 @@
     <category>Player</category>
   </categories>
   <releases>
+    <release version="1.1.0" date="2026-12-08">
+      <description>
+        <ul>
+          <li>Add sweet.tv, Kanopy and Stremio</li>
+          <li>Add anonymous usage statistics, on by default with an easy opt-out</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-01">
       <description>
         <ul>

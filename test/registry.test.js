@@ -168,6 +168,27 @@ describe('serviceFromArgv', () => {
     assert.equal(service.partition, 'persist:veylo-bilibili');
     assert.equal(service.identity, 'linux');
   });
+
+  it('opens sweet.tv with its own session and Linux identity', () => {
+    const service = serviceFromArgv(['--service=sweettv']);
+    assert.equal(service.id, 'sweettv');
+    assert.equal(service.partition, 'persist:veylo-sweettv');
+    assert.equal(service.identity, 'linux');
+  });
+
+  it('opens Kanopy with its own session and Linux identity', () => {
+    const service = serviceFromArgv(['--service=kanopy']);
+    assert.equal(service.id, 'kanopy');
+    assert.equal(service.partition, 'persist:veylo-kanopy');
+    assert.equal(service.identity, 'linux');
+  });
+
+  it('opens Stremio with its own session and Linux identity', () => {
+    const service = serviceFromArgv(['--service=stremio']);
+    assert.equal(service.id, 'stremio');
+    assert.equal(service.partition, 'persist:veylo-stremio');
+    assert.equal(service.identity, 'linux');
+  });
 });
 
 describe('regional availability', () => {
@@ -216,6 +237,35 @@ describe('regional availability', () => {
     assert.equal(availableInRegion(bilibili, null), true);
   });
 
+  it('offers sweet.tv only in its published storefront markets', () => {
+    const sweettv = getService('sweettv');
+    for (const code of ['HU', 'SK', 'CZ', 'PL', 'RO', 'BG', 'UA', 'RS', 'HR', 'SI', 'ME', 'MK', 'AL', 'BA', 'EE', 'LV', 'LT', 'GR', 'CY']) {
+      assert.equal(availableInRegion(sweettv, code), true, code);
+    }
+    for (const code of ['US', 'GB', 'DE', 'FR', 'AT', 'IT', 'ES', 'TR', 'RU', 'MD']) {
+      assert.equal(availableInRegion(sweettv, code), false, code);
+    }
+    assert.equal(availableInRegion(sweettv, null), false);
+  });
+
+  it('offers Kanopy without a country filter', () => {
+    const kanopy = getService('kanopy');
+    assert.equal(kanopy.availableIn, undefined);
+    for (const code of ['HU', 'US', 'CA', 'GB', 'AU', 'NZ', 'SG', 'HK', 'DE']) {
+      assert.equal(availableInRegion(kanopy, code), true, code);
+    }
+    assert.equal(availableInRegion(kanopy, null), true);
+  });
+
+  it('offers Stremio without a country filter', () => {
+    const stremio = getService('stremio');
+    assert.equal(stremio.availableIn, undefined);
+    for (const code of ['HU', 'US', 'CA', 'GB', 'AU', 'DE', 'BR', 'IN']) {
+      assert.equal(availableInRegion(stremio, code), true, code);
+    }
+    assert.equal(availableInRegion(stremio, null), true);
+  });
+
   it('offers a restricted service only in its own countries', () => {
     const skyshowtime = getService('skyshowtime');
     assert.equal(availableInRegion(skyshowtime, 'HU'), true);
@@ -235,6 +285,9 @@ describe('regional availability', () => {
     assert.ok(!ids.includes('kocowa'));
     assert.ok(ids.includes('youku'));
     assert.ok(ids.includes('bilibili'));
+    assert.ok(ids.includes('kanopy'));
+    assert.ok(ids.includes('stremio'));
+    assert.ok(!ids.includes('sweettv'));
   });
 
   it('keeps the registry order and filters per country', () => {
@@ -243,7 +296,7 @@ describe('regional availability', () => {
     const us = visibleServices('US').map((service) => service.id);
     assert.deepEqual(
       us,
-      SERVICES.filter((s) => !['skyshowtime', 'canalplus'].includes(s.id)).map((s) => s.id),
+      SERVICES.filter((s) => !['skyshowtime', 'canalplus', 'sweettv'].includes(s.id)).map((s) => s.id),
     );
     assert.ok(us.includes('peacock'));
     assert.ok(us.includes('plutotv'));
@@ -252,6 +305,9 @@ describe('regional availability', () => {
     assert.ok(hu.includes('paramountplus'));
     assert.ok(hu.includes('skyshowtime'));
     assert.ok(hu.includes('canalplus'));
+    assert.ok(hu.includes('sweettv'));
+    assert.ok(hu.includes('kanopy'));
+    assert.ok(hu.includes('stremio'));
     assert.ok(!hu.includes('peacock'));
     assert.ok(!hu.includes('plutotv'));
     assert.ok(!hu.includes('tubi'));
