@@ -629,6 +629,7 @@ const SERVICES = [
   {
     id: 'stremio',
     name: 'Stremio',
+    noteKey: 'picker.stremioNote',
     startUrl: 'https://web.stremio.com/',
     // The site renders its dark theme on this background.
     backgroundColor: '#0c0b11',

@@ -24,6 +24,8 @@ class MenuPopup {
     this.menu = null;
     this.workArea = null;
     this.anchor = null;
+    this.loaded = false;
+    this.showOnResize = false;
     this.getTheme = getTheme;
     ipcMain.on('menu-popup:activate', (event, itemPath) => this.activate(event, itemPath));
     ipcMain.on('menu-popup:resize', (event, height) => this.resize(event, height));
@@ -32,22 +34,18 @@ class MenuPopup {
     });
   }
 
-  open(parent, menu, anchor) {
-    this.close();
-    const bounds = parent.getContentBounds();
-    const { workArea } = screen.getDisplayMatching(parent.getBounds());
-    const width = Math.min(320, workArea.width);
-    const height = Math.min(320, workArea.height);
-    const theme = this.getTheme();
-    const dark = theme === 'dark' || (theme === 'system' && nativeTheme.shouldUseDarkColors);
-    this.parent = parent;
-    this.menu = menu;
-    this.workArea = workArea;
-    this.anchor = { x: Math.max(bounds.x, bounds.x + anchor.x + 36 - width), y: bounds.y + anchor.y };
+  // Creating a renderer costs a few hundred milliseconds under Flatpak, so the
+  // popup window is kept alive and hidden between uses.
+  windowFor(parent, dark, width, height) {
+    const existing = this.window;
+    if (existing && !existing.isDestroyed() && existing.getParentWindow() === parent) {
+      existing.setBackgroundColor(dark ? '#303030' : '#ffffff');
+      return existing;
+    }
+    if (existing && !existing.isDestroyed()) existing.destroy();
+
     const popup = new BrowserWindow({
       parent,
-      x: Math.max(workArea.x, Math.min(this.anchor.x, workArea.x + workArea.width - width)),
-      y: Math.max(workArea.y, Math.min(this.anchor.y, workArea.y + workArea.height - height)),
       width,
       height,
       frame: false,
@@ -64,43 +62,104 @@ class MenuPopup {
         sandbox: true,
       },
     });
-    this.window = popup;
     popup.setMenu(null);
-    popup.on('blur', () => popup.close());
-    popup.on('closed', () => { if (this.window === popup) this.window = null; });
+    popup.on('blur', () => { if (this.window === popup) this.close(); });
+    popup.on('closed', () => {
+      if (this.window !== popup) return;
+      this.window = null;
+      this.loaded = false;
+    });
     popup.webContents.on('did-finish-load', () => {
-      if (popup.isDestroyed()) return;
-      popup.webContents.send('menu-popup:items', {
-        items: serializeMenu(menu), backLabel: t('menu.back'), language: language(), theme,
-      });
+      if (this.window !== popup || popup.isDestroyed()) return;
+      this.loaded = true;
+      this.sendItems();
     });
     // On X11, mapping before loading avoids an intermittently transparent surface.
     popup.show();
     popup.loadFile(path.join(__dirname, 'menu-popup.html')).catch((err) => {
       if (this.window !== popup) return;
       log.warn('Application menu could not be loaded:', err.message);
-      if (!popup.isDestroyed()) popup.close();
+      if (!popup.isDestroyed()) popup.destroy();
       if (!parent.isDestroyed()) {
         try {
-          menu.popup({ window: parent, ...anchor });
+          this.menu.popup({ window: parent, ...this.anchor });
         } catch (fallbackError) {
           log.error('Native application menu could not be shown:', fallbackError.message);
         }
       }
     });
+    return popup;
+  }
+
+  sendItems() {
+    const popup = this.window;
+    if (!popup || popup.isDestroyed() || !this.loaded || !this.menu) return;
+    const dark = this.dark;
+    popup.webContents.send('menu-popup:items', {
+      items: serializeMenu(this.menu),
+      backLabel: t('menu.back'),
+      language: language(),
+      theme: dark ? 'dark' : 'light',
+    });
+  }
+
+  open(parent, menu, anchor) {
+    this.close();
+    const bounds = parent.getContentBounds();
+    const { workArea } = screen.getDisplayMatching(parent.getBounds());
+    const width = Math.min(320, workArea.width);
+    const height = Math.min(320, workArea.height);
+    const theme = this.getTheme();
+    const dark = theme === 'dark' || (theme === 'system' && nativeTheme.shouldUseDarkColors);
+    this.parent = parent;
+    this.menu = menu;
+    this.dark = dark;
+    this.workArea = workArea;
+    this.anchor = { x: Math.max(bounds.x, bounds.x + anchor.x + 36 - width), y: bounds.y + anchor.y };
+
+    const reused = Boolean(this.window && !this.window.isDestroyed() &&
+      this.window.getParentWindow() === parent);
+    const popup = this.windowFor(parent, dark, width, height);
+    // Keep the window under the cursor when it is already open.
+    popup.setBounds({
+      x: Math.max(workArea.x, Math.min(this.anchor.x, workArea.x + workArea.width - width)),
+      y: Math.max(workArea.y, Math.min(this.anchor.y, workArea.y + workArea.height - height)),
+      width,
+      height: reused ? popup.getBounds().height : height,
+    });
+    this.window = popup;
+    if (reused) {
+      // The renderer already exists: hand it the menu and show it as soon as
+      // the new items are laid out, so the previous menu never flashes.
+      this.showOnResize = true;
+      this.sendItems();
+      if (!this.loaded) {
+        popup.webContents.once('did-finish-load', () => this.sendItems());
+      }
+    }
   }
 
   resize(event, height) {
     if (!this.window || event.sender !== this.window.webContents || !Number.isFinite(height)) return;
     const { workArea, anchor } = this;
-    const width = this.window.getBounds().width;
+    const bounds = this.window.getBounds();
+    const width = bounds.width;
     const boundedHeight = Math.max(40, Math.min(Math.ceil(height), workArea.height));
-    this.window.setBounds({
+    const next = {
       x: Math.max(workArea.x, Math.min(anchor.x, workArea.x + workArea.width - width)),
       y: Math.max(workArea.y, Math.min(anchor.y, workArea.y + workArea.height - boundedHeight)),
       width,
       height: boundedHeight,
-    });
+    };
+    if (next.x !== bounds.x || next.y !== bounds.y ||
+      next.width !== bounds.width || next.height !== bounds.height) {
+      this.window.setBounds(next);
+    }
+    if (this.showOnResize) {
+      this.showOnResize = false;
+      this.window.show();
+      this.window.focus();
+    }
   }
 
   activate(event, itemPath) {
@@ -125,9 +184,20 @@ class MenuPopup {
     }
   }
 
+  // Hides the popup; the window stays alive for the next open.
   close() {
-    if (this.window && !this.window.isDestroyed()) this.window.close();
+    if (!this.window || this.window.isDestroyed()) {
+      this.window = null;
+      return;
+    }
+    if (this.window.isVisible()) this.window.hide();
+  }
+
+  /** Releases the popup window entirely (used on shutdown). */
+  destroy() {
+    if (this.window && !this.window.isDestroyed()) this.window.destroy();
     this.window = null;
+    this.loaded = false;
   }
 }
 

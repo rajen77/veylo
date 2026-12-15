@@ -5,8 +5,7 @@ const { availableInRegion } = require('./services');
 
 // The service-specific user agent does not identify the user's actual country.
 const ENDPOINTS = [
-  { url: 'https://www.cloudflare.com/cdn-cgi/trace', parse: countryFromTrace },
-  { url: 'https://ifconfig.co/country-iso', parse: countryFromText },
+  { url: 'https://veylo.vserver.app/v1/region', parse: countryFromResponse },
 ];
 
 const TIMEOUT_MS = 3_000;
@@ -23,6 +22,14 @@ function countryFromTrace(text) {
 
 function countryFromText(text) {
   return normalise(text);
+}
+
+function countryFromResponse(text) {
+  try {
+    return normalise(JSON.parse(text).country);
+  } catch {
+    return countryFromTrace(text) || countryFromText(text);
+  }
 }
 
 let pinned = normalise(process.env.VEYLO_REGION);
@@ -113,4 +120,5 @@ module.exports = {
   setRegion,
   countryFromTrace,
   countryFromText,
+  countryFromResponse,
 };

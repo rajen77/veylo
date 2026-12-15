@@ -75,6 +75,19 @@ function hasNvidiaVaapiDriver() {
   return findNvidiaVaapiDriver() !== null;
 }
 
+function isX11Session() {
+  if (!isLinux) return false;
+  if (process.env.XDG_SESSION_TYPE) return process.env.XDG_SESSION_TYPE === 'x11';
+  return Boolean(process.env.DISPLAY) && !process.env.WAYLAND_DISPLAY;
+}
+
+// Chromium's GPU compositor leaves the alpha channel of frameless ARGB windows
+// at zero on NVIDIA/X11, so the window manager blends them additively and the
+// colours look burned in. Software compositing writes opaque pixels instead.
+function needsSoftwareCompositing({ nvidia, x11 }) {
+  return nvidia && x11;
+}
+
 const commonSwitches = [
   // Avoid duplicating renderer heaps for same-site windows.
   ['process-per-site', true],
@@ -127,7 +140,8 @@ function parseArgs() {
   };
   return {
     disableHwAccel: args.has('--disable-hardware-acceleration'),
-    forceHwAccel: valueOf('force-hardware-acceleration') !== null,
+    forceHwAccel: args.has('--force-hardware-acceleration')
+      || valueOf('force-hardware-acceleration') !== null,
     diagnostics: args.has('--veylo-diagnostics'),
   };
 }
@@ -136,6 +150,7 @@ function applySwitches() {
   const opts = parseArgs();
   const nvidia = isNvidiaGpu();
   const nvidiaVaapi = hasNvidiaVaapiDriver();
+  const x11 = isX11Session();
 
   const switches = [...commonSwitches];
 
@@ -152,16 +167,16 @@ function applySwitches() {
       log.warn('NVIDIA GPU detected but nvidia-vaapi-driver is missing.');
       log.warn('Install it (sudo apt install nvidia-vaapi-driver libva2 vainfo) then restart for hardware decoding.');
     }
-  } else if (opts.disableHwAccel) {
-    log.info('Hardware acceleration disabled on request');
-    switches.push(...softwareSwitches);
   }
 
-  if (opts.disableHwAccel && nvidia) {
-    // Explicit opt-out takes precedence over NVIDIA detection.
+  if (opts.disableHwAccel) {
+    log.info('Hardware acceleration disabled on request');
     for (const extra of softwareSwitches) {
       if (!switches.some(([k]) => k === extra[0])) switches.push(extra);
     }
+  } else if (!opts.forceHwAccel && needsSoftwareCompositing({ nvidia, x11 })) {
+    log.info('NVIDIA on X11: using software compositing to keep window colours opaque');
+    switches.push(['disable-gpu-compositing', true]);
   }
 
   for (const [key, value] of switches) {
@@ -200,6 +215,8 @@ module.exports = {
   applySwitches,
   reportGpuStatus,
   isNvidiaGpu,
+  isX11Session,
+  needsSoftwareCompositing,
   hasNvidiaVaapiDriver,
   findNvidiaVaapiDriver,
   nvidiaVaapiDriverCandidates,

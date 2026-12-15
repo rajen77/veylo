@@ -66,38 +66,46 @@ out at any time.
 
 ### What is collected
 
-Only the following fields ever leave your machine:
+Only the following client fields leave your machine, or are derived by the collector:
 
 | Field | Example | Purpose |
 | --- | --- | --- |
 | Installation identifier | `1a9244ec-…` | A random UUID that counts each installation once |
-| Application version | `1.1.0` | Which releases are in use |
+| Application version | `1.2.0` | Which releases are in use |
 | Operating system and version | `Ubuntu 26.04` | Which platforms to support |
 | Architecture | `x64` | Which builds matter |
 | Features used | `app:start,service:switch` | Which parts are worth maintaining |
 | Error categories | `NetworkError` | Which failures are common |
 | Session length | `5-30 minutes` | A coarse bucket, never an exact duration |
+| Approximate country | `Hungary` | Derived by the collector from the connection |
 
 ### What is never collected
 
 - File names, file paths or directory names
 - Command-line arguments and flag values
 - Environment variable names and values
-- Hostname, IP address or any network information
+- Hostname or precise IP address
 - Username, email address or any other personal identifier
 - Anything you type into the application
 
 The identifier is a random UUID generated on first run. It is **not** derived
 from hardware, and it cannot be linked to your identity. The collector is
 operated by the project itself — no third-party analytics service is involved —
-and it is configured not to log client IP addresses.
+and it is configured not to log client IP addresses. The collector uses the
+connection address transiently to derive a two-letter country code; the IP
+address itself is not retained.
+
+Veylo also requests that same approximate country from the project-owned
+region endpoint before showing the provider picker. This call is used only for
+regional availability, is not sent to third-party geolocation services and does
+not create a usage event.
 
 ### Turning it on or off
 
 Telemetry is enabled by default. To turn it off, use any of:
 
 ```bash
-veylo --disable-telemetry         # one-off flag
+veylo --disable-telemetry         # saves the opt-out
 ```
 
 or the **Send anonymous usage statistics** switch in the service chooser, or by
@@ -106,7 +114,7 @@ setting `enabled = false` in `~/.config/veylo/telemetry.conf`.
 To turn it back on:
 
 ```bash
-veylo --enable-telemetry          # one-off flag
+veylo --enable-telemetry          # saves the opt-in
 ```
 
 ### Opt-out signals
@@ -288,6 +296,7 @@ builds the Flatpak. Snap specifics live in [docs/SNAP.md](./docs/SNAP.md).
 The Ubuntu PPA is published for Ubuntu 22.04 and later — see
 [Installing from the Ubuntu PPA](#installing-from-the-ubuntu-ppa) — and its
 source-package preparation process is documented in [docs/PPA.md](./docs/PPA.md).
+GitHub releases include `SHA256SUMS` for verifying each attached package.
 
 **AppImage carries its own copy of each library**, so it does not depend on the
 distribution's package versions. That makes it the most reliable choice on a

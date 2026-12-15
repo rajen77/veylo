@@ -49,7 +49,12 @@ const prefsStore = require('./prefs');
 const { pickService, focusPicker } = require('./picker');
 const { load: loadWindowState, saveDisplay } = require('./window-state');
 const { serviceFromArgv } = require('./cli');
-const { Telemetry, consentFromArgv, ownerFromArgv, promptForConsent } = require('./telemetry');
+const {
+  Telemetry,
+  consentFromArgv,
+  ownerFromArgv,
+  promptForConsentDialog,
+} = require('./telemetry');
 const i18n = require('./i18n');
 
 // Avoid competing MPRIS entries and Widevine sessions.
@@ -76,7 +81,12 @@ app.setAppUserModelId('io.github.veylo.Client');
 // choice.
 const telemetry = new Telemetry({ version: app.getVersion() });
 const telemetryFlag = consentFromArgv(process.argv.slice(1));
-if (telemetryFlag !== null) telemetry.setEnabled(telemetryFlag);
+if (telemetryFlag !== null) {
+  const consent = telemetry.setEnabled(telemetryFlag);
+  if (!consent.persisted) {
+    log.warn('Telemetry preference could not be saved; it will apply for this session only.');
+  }
+}
 // VEYLO_TELEMETRY_OWNER=1 covers the launcher path, where the flag is consumed
 // before Electron starts; the flag covers direct invocations of the binary.
 if (ownerFromArgv(process.argv.slice(1)) || process.env.VEYLO_TELEMETRY_OWNER === '1') {
@@ -159,8 +169,7 @@ function rebuildMenu() {
     flags: applied,
     services: orderedServices(prefs, regionCode()).map((service) => ({
       ...service,
-      unavailable: !availableInRegion(service, regionCode()),
-      unknownRegion: !regionCode(),
+      unavailable: Boolean(regionCode()) && !availableInRegion(service, regionCode()),
     })),
     activeServiceId: activeService.id,
     autoOpen: prefs.autoOpen,
@@ -243,9 +252,12 @@ function changePickerPrefs(action, arrangement) {
     windowController.titlebar.setTheme(arrangement);
     telemetry.recordCommand('prefs:theme');
   } else if (action === 'telemetry' && typeof arrangement === 'boolean') {
-    telemetry.setEnabled(arrangement);
-    prefs = { ...prefs, telemetry: arrangement };
-    log.info(`Telemetry ${arrangement ? 'enabled' : 'disabled'} from the service chooser`);
+    const consent = telemetry.setEnabled(arrangement);
+    prefs = { ...prefs, telemetry: consent.enabled };
+    if (!consent.persisted) {
+      log.warn('Telemetry preference could not be saved; it will apply for this session only.');
+    }
+    log.info(`Telemetry ${consent.enabled ? 'enabled' : 'disabled'} from the service chooser (${consent.source})`);
   } else if (action === 'save' && arrangement &&
     Array.isArray(arrangement.favorites) && Array.isArray(arrangement.serviceOrder) &&
     [...arrangement.favorites, ...arrangement.serviceOrder].every((id) => typeof id === 'string' && getService(id))) {
@@ -363,17 +375,31 @@ function shutdown(code) {
 app.whenReady().then(async () => {
   log.info(`Veylo ${app.getVersion()}`);
 
-  // Packaged builds never run the launcher, so notify here on the first start.
+  i18n.setLanguage(i18n.resolve(prefs.language, app.getLocale()));
+
+  // Packaged builds never run the terminal launcher, so present the notice in
+  // a GUI dialog and persist either decision before any shutdown telemetry.
   if (!telemetry.decided) {
     try {
-      await promptForConsent();
+      const decision = await promptForConsentDialog({
+        showMessageBox: (options) => dialog.showMessageBox(options),
+        t: i18n.t,
+      });
+      if (decision === null) {
+        log.warn('Telemetry preference could not be saved; leaving the default enabled for this session.');
+      } else {
+        const consent = telemetry.setEnabled(decision.enabled);
+        prefs = { ...prefs, telemetry: consent.enabled };
+        if (!decision.persisted || !consent.persisted) {
+          log.warn('Telemetry preference could not be saved; it will apply for this session only.');
+        }
+      }
     } catch (err) {
       log.debug('Telemetry prompt skipped:', err.message);
     }
   }
   log.info(`Electron ${process.versions.electron}, Chromium ${process.versions.chrome}`);
   log.info(`Service: ${activeService.name} (auto-open ${prefs.autoOpen ? 'on' : 'off'})`);
-  i18n.setLanguage(i18n.resolve(prefs.language, app.getLocale()));
   // Electron's locale can be empty in a sandbox.
   log.info(`Language: ${i18n.language()} (preference: ${prefs.language}, system: ${app.getLocale() || process.env.LANGUAGE || process.env.LC_ALL || process.env.LANG || 'unknown'})`);
   log.info(`Telemetry: ${telemetry.enabled ? 'enabled' : 'disabled'} (${telemetry.consent.source})`);

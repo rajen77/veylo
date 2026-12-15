@@ -3,7 +3,13 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { isAllowed, isExternal, hostMatches } = require('../src/security');
+const {
+  isAllowed,
+  upgradeToHttps,
+  isExternal,
+  hostMatches,
+  applyRequestPolicy,
+} = require('../src/security');
 const {
   SERVICES,
   DEFAULT_SERVICE_ID,
@@ -200,6 +206,51 @@ describe('isAllowed', () => {
     assert.equal(isAllowed('about:blank', disney), true);
     assert.equal(isAllowed('blob:https://www.disneyplus.com/some-uuid', disney), true);
     assert.equal(isAllowed('data:text/html,<h1>preview</h1>', disney), true);
+  });
+
+  it('allows secure websocket requests on allowlisted hosts', () => {
+    assert.equal(isAllowed('wss://realtime.youtube.com/socket', getService('youtube')), true);
+    assert.equal(isAllowed('wss://example.com/socket', getService('youtube')), false);
+  });
+});
+
+describe('upgradeToHttps', () => {
+  it('rewrites plain http on an allowed host to https, keeping the path and query', () => {
+    assert.equal(
+      upgradeToHttps('http://www.disneyplus.com/home?x=1', disney),
+      'https://www.disneyplus.com/home?x=1',
+    );
+    assert.equal(upgradeToHttps('http://www.netflix.com/browse', netflix), 'https://www.netflix.com/browse');
+  });
+
+  it('ignores https, non-allowed hosts, insecure external hosts and bad urls', () => {
+    assert.equal(upgradeToHttps('https://www.disneyplus.com/', disney), null);
+    assert.equal(upgradeToHttps('http://example.com/home', disney), null);
+    assert.equal(upgradeToHttps('http://www.netflix.com/browse', disney), null);
+    assert.equal(upgradeToHttps('not a url', disney), null);
+  });
+});
+
+describe('applyRequestPolicy', () => {
+  it('blocks insecure protocols without rejecting dynamic HTTPS and WSS CDNs', () => {
+    let requestHandler;
+    const session = {
+      webRequest: {
+        onBeforeRequest(handler) { requestHandler = handler; },
+      },
+    };
+    applyRequestPolicy(session);
+    for (const url of ['http://example.com/pixel.gif', 'file:///tmp/secret.css']) {
+      let result;
+      requestHandler({ url }, (next) => { result = next; });
+      assert.deepEqual(result, { cancel: true });
+    }
+    requestHandler({ url: 'https://dynamic-cdn.example.com/styles.css' }, (next) => {
+      assert.deepEqual(next, { cancel: false });
+    });
+    requestHandler({ url: 'wss://dynamic.example.com/socket' }, (next) => {
+      assert.deepEqual(next, { cancel: false });
+    });
   });
 });
 

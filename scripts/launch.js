@@ -32,16 +32,19 @@ function resolveElectronBinary() {
 async function settleTelemetryConsent(userArgs) {
   const requested = consentFromArgv(userArgs);
   if (requested !== null) {
-    writeConfig(requested);
-    return;
+    if (!writeConfig(requested)) {
+      process.stderr.write('[launcher] Telemetry preference could not be saved; applying it for this run.\n');
+    }
+    return requested;
   }
   const { source } = resolveConsent({ config: readConfig() });
-  if (source !== 'default') return;
+  if (source !== 'default') return null;
   try {
-    await promptForConsent();
+    return await promptForConsent();
   } catch {
     // A failed prompt must never stop the application from starting.
   }
+  return null;
 }
 
 async function main() {
@@ -51,7 +54,7 @@ async function main() {
     return;
   }
 
-  await settleTelemetryConsent(userArgs);
+  const consentDecision = await settleTelemetryConsent(userArgs);
 
   // --telemetry-owner is consumed before Electron starts, so pass the decision
   // on through the environment instead of the argument list.
@@ -75,7 +78,17 @@ async function main() {
     }
   }
 
-  const child = spawn(binary, [...electronFlags, projectRoot, ...userArgs], {
+  const consentFlag = consentDecision === true
+    ? '--enable-telemetry'
+    : consentDecision === false
+      ? '--disable-telemetry'
+      : null;
+  const child = spawn(binary, [
+    ...electronFlags,
+    projectRoot,
+    ...userArgs,
+    ...(consentFlag && consentFromArgv(userArgs) === null ? [consentFlag] : []),
+  ], {
     stdio: 'inherit',
     env,
   });

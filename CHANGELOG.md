@@ -1,8 +1,23 @@
 # Changelog
 
+## 1.2.0
+
+- Fixed washed-out, oversaturated window colours on NVIDIA under X11 by using software compositing for the window surface while keeping GPU video decoding.
+- Fixed Disney+ failing to load after a previous sign-in: the service redirects to an `http://` address, which is now upgraded to HTTPS instead of being blocked.
+- Fixed the application menu opening slowly in packaged builds by reusing the menu window between openings.
+- Fixed the service chooser and title bar ignoring the appearance setting: the chosen light, dark or system theme is now resolved explicitly and applied consistently.
+- Removed the misleading "Region unknown" labels from the service chooser and menu when the region lookup fails.
+- Added a search box, favourites-only filter and provider notes to the service chooser.
+- The chooser now closes the preferences section while a service is selected, keeping the support row visible.
+- An approximate country is now derived by the collector for the usage statistics, and the region lookup uses the project-owned endpoint.
+- Prevented insecure network requests: the app now blocks non-HTTPS requests and secure websocket requests are allowed on allowlisted hosts.
+- The application menu now honours the chosen theme and keeps its state after a service switch.
+- Window bounds are clamped to the current display configuration, so a window restored from a disconnected monitor stays reachable.
+- Added `SHA256SUMS` to GitHub releases and pinned the arm64 Electron checksums used by the snap build.
+
 ## 1.1.0
 
-- Added anonymous usage statistics, **on by default** with a one-time first-run notice and an easy opt-out. Only an allowlisted set of fields is sent (app version, OS and version, architecture, feature names, error categories and an approximate session length). It never sends file names or paths, command-line arguments, environment variables, hostname or IP address, username or email address, or user content.
+- Added anonymous usage statistics, **on by default** with a one-time first-run notice and an easy opt-out. Only an allowlisted set of fields is sent or derived by the collector (app version, OS and version, architecture, feature names, error categories, an approximate session length and country). It never sends or stores file names or paths, command-line arguments, environment variables, hostname, precise IP address, username or email address, or user content.
 - Added `--enable-telemetry` / `--disable-telemetry` flags and a `--help` screen documenting them.
 - Added a **Send anonymous usage statistics** switch to the service chooser.
 - Telemetry honours `DO_NOT_TRACK=1`, `NO_ANALYTICS=1` and `VEYLO_NO_TELEMETRY=1`, which take precedence over the stored choice and are re-checked on every start.

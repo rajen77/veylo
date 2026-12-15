@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { ipcMain, Menu, app } = require('electron');
+const { ipcMain, Menu, app, nativeTheme } = require('electron');
 const log = require('./logger');
 const { MenuPopup } = require('./menu-popup');
 
@@ -109,6 +109,9 @@ class TitleBar {
       version: app.getVersion(),
       tokens: titlebarTokens,
       theme,
+      resolvedTheme: theme === 'system'
+        ? (nativeTheme.shouldUseDarkColors ? 'dark' : 'light')
+        : theme,
     };
   }
 

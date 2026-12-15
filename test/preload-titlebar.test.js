@@ -57,7 +57,7 @@ it('builds and updates usable title-bar icons when HTML assignments are forbidde
   assert.deepEqual(sent, ['window:titlebar:close']);
 });
 
-it('ignores its own insertion without missing other mutations in the same batch', () => {
+it('ignores unrelated mutations and rebuilds only when the title bar is removed', () => {
   class Element {
     constructor(id) { this.id = id; }
   }
@@ -91,5 +91,7 @@ it('ignores its own insertion without missing other mutations in the same batch'
     { addedNodes: [titlebar], removedNodes: [] },
     { addedNodes: [new Element('site-header')], removedNodes: [] },
   ]);
+  assert.equal(scheduled, 0);
+  callback([{ addedNodes: [], removedNodes: [titlebar] }]);
   assert.equal(scheduled, 1);
 });

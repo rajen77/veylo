@@ -106,10 +106,16 @@ when the shim is installed. Playback is unaffected and Widevine continues to
 work, because decryption is independent of the rendering path. See
 [FLATPAK.md](./FLATPAK.md) for the same caveat inside the sandbox.
 
-## Do not disable the GPU process
+## Software compositing on X11
 
-`--disable-gpu` and `--disable-gpu-compositing` are exposed through
-`--disable-hardware-acceleration`. On these drivers the switch makes Chromium
-abort with `SIGTRAP` during GPU teardown, so it is applied only when explicitly
-requested. A missing shim produces a warning; it never triggers this path
-automatically.
+On NVIDIA under X11, Chromium's GPU compositor leaves the alpha channel of
+frameless ARGB windows at zero. The window manager then blends the window
+additively, which makes panels and icons look washed out or "burned in". Veylo
+therefore adds `--disable-gpu-compositing` automatically when it detects an
+NVIDIA GPU in an X11 session. Video decoding stays on the GPU; only the window
+compositor moves to software.
+
+`--force-hardware-acceleration` skips this workaround. `--disable-gpu` and
+`--disable-gpu-compositing` remain available through
+`--disable-hardware-acceleration` for a full software fallback. A missing shim
+produces a warning; it never triggers the full software path automatically.

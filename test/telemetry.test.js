@@ -19,6 +19,7 @@ const {
   errorCategory,
   optOutReason,
   promptForConsent,
+  promptForConsentDialog,
   readConfig,
   resolveConsent,
   send,
@@ -126,6 +127,33 @@ describe('telemetry consent', () => {
     const { input, output } = ttyPair('n\n');
     assert.equal(await promptForConsent({ file, input, output }), false);
     assert.equal(readConfig(file), false);
+  });
+
+  it('records a GUI first-run decision and reports persistence failure', async () => {
+    const file = path.join(freshDir(), 'telemetry.conf');
+    const showMessageBox = async (options) => {
+      assert.match(options.detail, /country/i);
+      return { response: 0 };
+    };
+    const t = (key) => key === 'dialogs.telemetry.detail'
+      ? 'App version and approximate country.'
+      : key;
+    assert.deepEqual(await promptForConsentDialog({ file, showMessageBox, t }), {
+      enabled: false,
+      persisted: true,
+    });
+    assert.equal(readConfig(file), false);
+    assert.deepEqual(await promptForConsentDialog({
+      file: path.join(file, 'not-a-file', 'telemetry.conf'),
+      showMessageBox,
+      t,
+    }), { enabled: false, persisted: false });
+  });
+
+  it('reports whether a runtime preference was persisted', () => {
+    const telemetry = new Telemetry({ dir: freshDir(), env: {} });
+    assert.equal(telemetry.setEnabled(false).persisted, true);
+    assert.equal(telemetry.enabled, false);
   });
 });
 

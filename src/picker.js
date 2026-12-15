@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { app, BrowserWindow, ipcMain, nativeImage, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, nativeImage, nativeTheme, screen } = require('electron');
 const log = require('./logger');
 const { t, language } = require('./i18n');
 const { computeLayout } = require('./picker-layout');
@@ -229,24 +229,79 @@ function pickerState(prefs, country, editing = false) {
     favorites: prefs.favorites,
     hideUnavailable: prefs.hideUnavailable,
     theme: isTheme(prefs.theme) ? prefs.theme : 'system',
+    resolvedTheme: resolveTheme(prefs.theme),
     telemetry: prefs.telemetry !== false,
     editing,
   };
 }
+
+function resolveTheme(theme) {
+  if (theme === 'light' || theme === 'dark') return theme;
+  return nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
+}
+
+const THEME_PALETTES = Object.freeze({
+  light: Object.freeze({
+    '--window-bg': '#fafafa',
+    '--surface-bg': '#ffffff',
+    '--surface-raised': '#f1f1f1',
+    '--surface-hover': '#e6e6e6',
+    '--surface-active': '#dcdcdc',
+    '--border-color': '#c9c9c9',
+    '--border-subtle': 'rgba(0, 0, 0, 0.12)',
+    '--text-primary': '#242424',
+    '--text-secondary': '#555555',
+    '--text-muted': '#666666',
+    '--text-disabled': '#888888',
+    '--accent': '#1c71d8',
+    '--accent-hover': '#1a5fb4',
+    '--accent-subtle': 'rgba(28, 113, 216, 0.15)',
+    '--warning': '#986a00',
+    '--error': '#c01c28',
+    '--card-bg': '#f4f4f4',
+    '--card-hover': '#eaeaea',
+    '--switch-off': '#c6c6c6',
+    '--switch-knob': '#ffffff',
+  }),
+  dark: Object.freeze({
+    '--window-bg': '#242424',
+    '--surface-bg': '#303030',
+    '--surface-raised': '#353535',
+    '--surface-hover': '#404040',
+    '--surface-active': '#454545',
+    '--border-color': '#454545',
+    '--border-subtle': 'rgba(255, 255, 255, 0.08)',
+    '--text-primary': '#f5f5f5',
+    '--text-secondary': '#b5b5b5',
+    '--text-muted': '#888888',
+    '--text-disabled': '#666666',
+    '--accent': '#3584e4',
+    '--accent-hover': '#4a91e8',
+    '--accent-subtle': 'rgba(53, 132, 228, 0.15)',
+    '--warning': '#f6d32d',
+    '--error': '#e01b24',
+    '--card-bg': '#292929',
+    '--card-hover': '#343434',
+    '--switch-off': '#555555',
+    '--switch-knob': '#dedede',
+  }),
+});
 
 function buildHtml({ services, lastServiceId, prefs, country }) {
   const cards = services
     .map((service) => {
       const icon = iconDataUrl(service.icon);
       const last = service.id === lastServiceId;
-      const restricted = !availableInRegion(service, country);
+      // Without a known country, availability cannot be judged; avoid a misleading label.
+      const restricted = Boolean(country) && !availableInRegion(service, country);
       return [
         `<div class="tile" data-id="${service.id}">`,
         `<button class="card${last ? ' last' : ''}" type="button" data-id="${service.id}">`,
         '<span class="favorite-mark" aria-hidden="true" hidden>★</span>',
         icon ? `<img src="${icon}" alt="">` : '',
         `<span class="name">${escapeHtml(service.name)}</span>`,
-        restricted ? `<span class="region">${escapeHtml(t(country ? 'picker.unavailable' : 'picker.unknownRegion'))}</span>` : '',
+        service.noteKey ? `<span class="service-note">${escapeHtml(t(service.noteKey))}</span>` : '',
+        restricted ? `<span class="region">${escapeHtml(t('picker.unavailable'))}</span>` : '',
         last ? `<span class="badge">${escapeHtml(t('picker.lastUsed'))}</span>` : '',
         '</button>',
         '<div class="card-actions">',
@@ -258,9 +313,10 @@ function buildHtml({ services, lastServiceId, prefs, country }) {
     })
     .join('');
   const initialState = JSON.stringify(pickerState(prefs, country)).replace(/</g, '\\u003c');
+  const palettes = JSON.stringify(THEME_PALETTES).replace(/</g, '\\u003c');
 
   return `<!doctype html>
-<html lang="${language()}" data-veylo-theme="${isTheme(prefs.theme) ? prefs.theme : 'system'}">
+<html lang="${language()}" data-veylo-theme="${resolveTheme(prefs.theme)}">
 <head>
 <meta charset="utf-8">
 <title>Veylo</title>
@@ -268,10 +324,18 @@ function buildHtml({ services, lastServiceId, prefs, country }) {
   ${uiTokens}
   :root {
     --card-w: 116px; --card-gap: var(--space-3); --preferred-columns: 7;
-    --card-bg: light-dark(#f4f4f4, #292929);
-    --card-hover: light-dark(#eaeaea, #343434);
-    --switch-off: light-dark(#c6c6c6, #555555);
-    --switch-knob: light-dark(#ffffff, #dedede);
+    --card-bg: #f4f4f4; --card-hover: #eaeaea;
+    --switch-off: #c6c6c6; --switch-knob: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root[data-veylo-theme="system"] {
+      --card-bg: #292929; --card-hover: #343434;
+      --switch-off: #555555; --switch-knob: #dedede;
+    }
+  }
+  :root[data-veylo-theme="dark"] {
+    --card-bg: #292929; --card-hover: #343434;
+    --switch-off: #555555; --switch-knob: #dedede;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
@@ -292,6 +356,24 @@ function buildHtml({ services, lastServiceId, prefs, country }) {
   .close:active { background: var(--surface-active); }
   .close svg { width: 16px; height: 16px; }
   .sub { margin: var(--space-1) 0 var(--space-3); color: var(--text-secondary); }
+  .provider-tools {
+    -webkit-app-region: no-drag; display: flex; align-items: center; gap: var(--space-2);
+    margin: calc(-1 * var(--space-1)) 0 var(--space-3);
+  }
+  .provider-search {
+    min-width: 0; flex: 1; min-height: 34px; padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--border-subtle); border-radius: var(--radius-small);
+    background: var(--surface-raised); color: var(--text-primary); font: inherit;
+  }
+  .provider-search:focus { border-color: var(--accent); outline: 0; }
+  .favorites-filter {
+    flex: none; min-height: 34px; padding: var(--space-1) var(--space-2);
+    border: 1px solid transparent; border-radius: var(--radius-small);
+    background: var(--surface-raised); color: var(--text-primary); font: inherit; cursor: pointer;
+  }
+  .favorites-filter[aria-pressed="true"] { color: var(--accent); }
+  .favorites-filter:hover { background: var(--surface-hover); }
+  .empty-results { margin: auto; color: var(--text-secondary); text-align: center; }
   /* Safe alignment keeps overflowing content reachable in small windows. */
   .cards {
     display: grid; gap: var(--card-gap); flex: 1; min-height: 0;
@@ -317,7 +399,8 @@ function buildHtml({ services, lastServiceId, prefs, country }) {
   .card img { width: 48px; height: 48px; object-fit: contain; flex: none; }
   .favorite-mark { position: absolute; right: var(--space-2); top: var(--space-1); color: var(--text-secondary); }
   .card .name { font-size: 14px; font-weight: 500; text-align: center; }
-  .card .badge, .card .region { font-size: 12px; line-height: 1.15; text-align: center; color: var(--text-secondary); }
+  .card .badge, .card .region, .card .service-note { font-size: 12px; line-height: 1.15; text-align: center; color: var(--text-secondary); }
+  .card .service-note { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .card .region { color: var(--warning); }
   .card-actions { display: none; justify-content: center; gap: var(--space-2); height: 36px; flex: none; padding-top: var(--space-1); }
   .cards.editing .card-actions { display: flex; }
@@ -328,9 +411,26 @@ function buildHtml({ services, lastServiceId, prefs, country }) {
   .card-actions button:hover:not(:disabled) { background: var(--surface-hover); }
   .card-actions button[aria-pressed="true"] { color: var(--accent); }
   .card-actions button:disabled { opacity: 0.35; cursor: default; }
-  .preferences { -webkit-app-region: no-drag; margin-top: var(--space-3); }
-  .preferences-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+  .preferences { -webkit-app-region: no-drag; flex: none; min-height: 0; margin-top: var(--space-3); }
+  .preferences summary {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+    min-height: 32px; cursor: pointer; list-style: none; color: var(--text-primary);
+  }
+  .preferences summary::-webkit-details-marker { display: none; }
+  .preferences summary::after {
+    content: ""; width: 8px; height: 8px; margin-right: var(--space-1);
+    border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg) translate(-2px, -2px);
+  }
+  .preferences[open] summary::after { transform: rotate(225deg) translate(-1px, -1px); }
+  .preferences summary:hover { color: var(--accent-hover); }
+  .preferences summary:focus-visible { border-radius: var(--radius-small); }
   .preferences h2 { margin: 0; font-size: 16px; font-weight: 600; }
+  .preferences-content {
+    max-height: min(35vh, 320px); overflow: auto; scrollbar-gutter: stable;
+    padding-right: var(--space-1);
+  }
+  .preferences-head { display: flex; align-items: center; justify-content: flex-end; margin-top: var(--space-1); }
   .preference-rows { margin-top: var(--space-1); }
   .telemetry-note { margin: var(--space-1) 0 0; font-size: 12px; line-height: 1.4; color: var(--text-secondary); }
   .auto {
@@ -364,20 +464,18 @@ function buildHtml({ services, lastServiceId, prefs, country }) {
     border-radius: var(--radius-small); background: var(--surface-raised); color: inherit; font: inherit; cursor: pointer;
   }
   .arrange:hover { background: var(--surface-hover); }
-  .hint { margin-top: var(--space-2); font-size: 13px; color: var(--text-secondary); }
+  .hint { margin: var(--space-2) 0 0; font-size: 13px; color: var(--text-secondary); }
   .support {
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2);
-    margin-top: var(--space-2); font-size: 13px; color: var(--text-secondary);
+    display: flex; flex: none; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2);
+    margin-top: var(--space-2); padding-top: var(--space-2);
+    border-top: 1px solid var(--border-subtle);
+    font-size: 13px; color: var(--text-secondary);
   }
   .support button {
     -webkit-app-region: no-drag; padding: 2px 0; border: 0; background: none;
     color: inherit; font: inherit; text-decoration: underline; cursor: pointer;
   }
   .support button:hover { color: var(--accent-hover); }
-  @media (max-height: 560px) {
-    body { height: auto; min-height: 100%; }
-    .cards { flex: 0 0 auto; overflow: visible; scrollbar-gutter: auto; }
-  }
   @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
 </style>
 </head>
@@ -389,38 +487,46 @@ function buildHtml({ services, lastServiceId, prefs, country }) {
     </button>
   </div>
   <p class="sub">${escapeHtml(t('picker.subtitle'))}</p>
+  <div class="provider-tools">
+    <input class="provider-search" id="service-search" type="search"
+      placeholder="${escapeHtml(t('picker.search'))}" aria-label="${escapeHtml(t('picker.search'))}">
+    <button class="favorites-filter" id="favorites-filter" type="button" aria-pressed="false">${escapeHtml(t('picker.favoritesOnly'))}</button>
+  </div>
   <div class="cards">${cards}</div>
-  <section class="preferences">
-    <div class="preferences-head">
-      <h2>${escapeHtml(t('picker.preferences'))}</h2>
-      <button type="button" id="arrange" class="arrange" aria-pressed="false"
-        data-start="${escapeHtml(t('picker.arrange'))}" data-finish="${escapeHtml(t('picker.finishArrange'))}">${escapeHtml(t('picker.arrange'))}</button>
+  <p class="empty-results" id="no-results" hidden>${escapeHtml(t('picker.noResults'))}</p>
+  <details class="preferences" id="preferences">
+    <summary><h2>${escapeHtml(t('picker.preferences'))}</h2></summary>
+    <div class="preferences-content">
+      <div class="preferences-head">
+        <button type="button" id="arrange" class="arrange" aria-pressed="false"
+          data-start="${escapeHtml(t('picker.arrange'))}" data-finish="${escapeHtml(t('picker.finishArrange'))}">${escapeHtml(t('picker.arrange'))}</button>
+      </div>
+      <div class="preference-rows">
+        <label class="auto">
+          <input type="checkbox" id="hide-unavailable" role="switch">
+          <span>${escapeHtml(t('picker.hideUnavailable'))}</span>
+        </label>
+        <label class="auto">
+          <input type="checkbox" id="auto" role="switch"${prefs.autoOpen ? ' checked' : ''}>
+          <span>${escapeHtml(t('picker.autoOpen'))}</span>
+        </label>
+        <label class="auto">
+          <span>${escapeHtml(t('picker.theme'))}</span>
+          <select id="theme">
+            <option value="system">${escapeHtml(t('picker.themeSystem'))}</option>
+            <option value="light">${escapeHtml(t('picker.themeLight'))}</option>
+            <option value="dark">${escapeHtml(t('picker.themeDark'))}</option>
+          </select>
+        </label>
+        <label class="auto">
+          <input type="checkbox" id="telemetry" role="switch"${prefs.telemetry ? ' checked' : ''}>
+          <span>${escapeHtml(t('picker.telemetry'))}</span>
+        </label>
+      </div>
+      <p class="telemetry-note">${escapeHtml(t('picker.telemetryNote'))}</p>
+      <div class="hint">${escapeHtml(t('picker.hint'))}</div>
     </div>
-    <div class="preference-rows">
-      <label class="auto">
-        <input type="checkbox" id="hide-unavailable" role="switch">
-        <span>${escapeHtml(t('picker.hideUnavailable'))}</span>
-      </label>
-      <label class="auto">
-        <input type="checkbox" id="auto" role="switch"${prefs.autoOpen ? ' checked' : ''}>
-        <span>${escapeHtml(t('picker.autoOpen'))}</span>
-      </label>
-      <label class="auto">
-        <span>${escapeHtml(t('picker.theme'))}</span>
-        <select id="theme">
-          <option value="system">${escapeHtml(t('picker.themeSystem'))}</option>
-          <option value="light">${escapeHtml(t('picker.themeLight'))}</option>
-          <option value="dark">${escapeHtml(t('picker.themeDark'))}</option>
-        </select>
-      </label>
-      <label class="auto">
-        <input type="checkbox" id="telemetry" role="switch"${prefs.telemetry ? ' checked' : ''}>
-        <span>${escapeHtml(t('picker.telemetry'))}</span>
-      </label>
-    </div>
-    <p class="telemetry-note">${escapeHtml(t('picker.telemetryNote'))}</p>
-  </section>
-  <div class="hint">${escapeHtml(t('picker.hint'))}</div>
+  </details>
   <div class="support">
     <span>${escapeHtml(t('support.teaser'))}</span>
     <button type="button" id="support">${escapeHtml(t('support.button'))}</button>
@@ -431,24 +537,55 @@ function buildHtml({ services, lastServiceId, prefs, country }) {
       var api = window.veyloPicker;
       var auto = document.getElementById('auto');
       var grid = document.querySelector('.cards');
+      var search = document.getElementById('service-search');
+      var favoritesFilter = document.getElementById('favorites-filter');
+      var noResults = document.getElementById('no-results');
+      var preferences = document.getElementById('preferences');
       var hide = document.getElementById('hide-unavailable');
       var theme = document.getElementById('theme');
       var telemetry = document.getElementById('telemetry');
       var arrange = document.getElementById('arrange');
       var editing = false;
+      var favoritesOnly = false;
+      var latestState = null;
+      var palettes = ${palettes};
       var tiles = Array.prototype.slice.call(document.querySelectorAll('.tile'));
+      function applyTheme(resolvedTheme) {
+        var theme = resolvedTheme === 'dark' ? 'dark' : 'light';
+        var palette = palettes[theme];
+        document.documentElement.dataset.veyloTheme = theme;
+        document.documentElement.style.colorScheme = theme;
+        Object.keys(palette).forEach(function (name) {
+          document.documentElement.style.setProperty(name, palette[name]);
+        });
+        document.body.style.backgroundColor = palette['--window-bg'];
+        document.body.style.color = palette['--text-primary'];
+      }
+      function applyProviderFilter(state) {
+        var query = search.value.trim().toLocaleLowerCase();
+        var visibleCount = 0;
+        tiles.forEach(function (tile) {
+          var available = state.order.indexOf(tile.dataset.id) >= 0;
+          var favorite = state.favorites.indexOf(tile.dataset.id) >= 0;
+          var name = tile.querySelector('.name').textContent.toLocaleLowerCase();
+          tile.hidden = !available || (favoritesOnly && !favorite) || Boolean(query && name.indexOf(query) < 0);
+          if (!tile.hidden) visibleCount += 1;
+        });
+        noResults.hidden = visibleCount > 0;
+      }
       function update(state) {
+        latestState = state;
         editing = state.editing;
+        if (editing) preferences.open = true;
         grid.classList.toggle('editing', editing);
         arrange.textContent = editing ? arrange.dataset.finish : arrange.dataset.start;
         arrange.setAttribute('aria-pressed', String(editing));
         hide.checked = state.hideUnavailable;
         theme.value = state.theme;
         telemetry.checked = state.telemetry;
-        document.documentElement.dataset.veyloTheme = state.theme;
+        applyTheme(state.resolvedTheme);
         tiles.forEach(function (tile) {
           var id = tile.dataset.id;
-          tile.hidden = state.order.indexOf(id) < 0;
           var favorite = state.favorites.indexOf(id) >= 0;
           tile.querySelector('.card').disabled = editing;
           tile.querySelector('.favorite-mark').hidden = !favorite;
@@ -460,6 +597,7 @@ function buildHtml({ services, lastServiceId, prefs, country }) {
           var tile = tiles.find(function (item) { return item.dataset.id === id; });
           if (tile) grid.appendChild(tile);
         });
+        applyProviderFilter(state);
         var visible = state.order.map(function (id) {
           return tiles.find(function (tile) { return tile.dataset.id === id; });
         }).filter(Boolean);
@@ -476,11 +614,25 @@ function buildHtml({ services, lastServiceId, prefs, country }) {
       api.onState(update);
       update(${initialState});
       document.getElementById('close').addEventListener('click', function () { api.cancel(); });
-      arrange.addEventListener('click', function () { api.change('edit'); });
+      arrange.addEventListener('click', function () {
+        preferences.open = true;
+        api.change('edit');
+      });
+      preferences.addEventListener('toggle', function () {
+        if (editing && !preferences.open) preferences.open = true;
+      });
       document.getElementById('support').addEventListener('click', function () { api.support(); });
       hide.addEventListener('change', function () { api.change('hide', hide.checked); });
       theme.addEventListener('change', function () { api.change('theme', theme.value); });
       telemetry.addEventListener('change', function () { api.change('telemetry', telemetry.checked); });
+      search.addEventListener('input', function () {
+        if (latestState) applyProviderFilter(latestState);
+      });
+      favoritesFilter.addEventListener('click', function () {
+        favoritesOnly = !favoritesOnly;
+        favoritesFilter.setAttribute('aria-pressed', String(favoritesOnly));
+        if (latestState) applyProviderFilter(latestState);
+      });
       grid.addEventListener('click', function (event) {
         var button = event.target.closest('button');
         if (!button) return;
@@ -492,12 +644,22 @@ function buildHtml({ services, lastServiceId, prefs, country }) {
         document.querySelector('.tile:not([hidden]) .card');
       if (preferred) preferred.focus();
       document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && event.target === search && search.value) {
+          search.value = '';
+          if (latestState) applyProviderFilter(latestState);
+          return;
+        }
         if (event.key === 'Escape') {
           if (editing) api.change('edit');
           else api.cancel();
           return;
         }
         if (event.target.tagName === 'SELECT') return;
+        if (event.key === '/' && event.target.tagName !== 'INPUT') {
+          event.preventDefault();
+          search.focus();
+          return;
+        }
         if (editing) return;
         if (event.target.tagName === 'INPUT' || event.target.closest('.card-actions')) return;
         var list = Array.prototype.slice.call(document.querySelectorAll('.tile:not([hidden]) .card'));
@@ -544,7 +706,10 @@ function pickService({ services, lastServiceId, prefs, country, onChange, confir
       minHeight: 440,
       title: 'Veylo',
       icon: path.join(__dirname, '..', 'assets', 'icon.png'),
-      backgroundColor: '#242424',
+      backgroundColor: resolveTheme(currentPrefs.theme) === 'dark' ? '#242424' : '#fafafa',
+      show: false,
+      paintWhenInitiallyHidden: true,
+      transparent: false,
       frame: false,
       resizable: true,
       maximizable: false,
@@ -673,8 +838,20 @@ function pickService({ services, lastServiceId, prefs, country, onChange, confir
       ? win.loadFile(file)
       : win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
     Promise.resolve(loaded)
-      .then(() => fitToContent(win))
-      .catch((err) => log.warn('Service picker failed to load:', err.message));
+      .then(async () => {
+        await fitToContent(win);
+        if (!win.isDestroyed()) {
+          win.show();
+          win.focus();
+        }
+      })
+      .catch((err) => {
+        log.warn('Service picker failed to load:', err.message);
+        if (!win.isDestroyed()) {
+          win.show();
+          win.focus();
+        }
+      });
     log.info('Service picker shown');
   });
 }

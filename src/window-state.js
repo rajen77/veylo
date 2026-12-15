@@ -104,15 +104,17 @@ function load(storedFile = stateFile(), preferredDisplayId = null) {
       log.warn(`Window state could not be read from ${storedFile}: ${err.message}`);
     }
     const display = displayById(preferredDisplayId) || screen.getPrimaryDisplay();
+    const width = Math.min(DEFAULTS.width, display.workArea.width);
+    const height = Math.min(DEFAULTS.height, display.workArea.height);
     return {
       mode: 'normal',
       displayId: display.id,
-      bounds: {
-        width: DEFAULTS.width,
-        height: DEFAULTS.height,
-        x: display.workArea.x + Math.round((display.workArea.width - DEFAULTS.width) / 2),
-        y: display.workArea.y + Math.round((display.workArea.height - DEFAULTS.height) / 2),
-      },
+      bounds: clampToDisplay({
+        width,
+        height,
+        x: display.workArea.x + Math.round((display.workArea.width - width) / 2),
+        y: display.workArea.y + Math.round((display.workArea.height - height) / 2),
+      }, display),
     };
   }
 }

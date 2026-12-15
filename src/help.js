@@ -18,15 +18,16 @@ Options:
   --telemetry-owner              mark this machine as your own (maintainers)
   --disable-hardware-acceleration
                                  decode video in software
-  --force-hardware-acceleration  ignore the driver blocklist
+  --force-hardware-acceleration  ignore the driver blocklist and keep GPU compositing
   --veylo-diagnostics            verbose logging and GPU report
   -h, --help                     show this help
 
 Telemetry is on by default and only ever sends anonymous data: the app
 version, operating system and version, architecture, the names of the features
-you use, error categories and an approximate session length. It never sends
-file names or paths, command-line arguments, environment variables, hostname or
-IP address, username or email address, or anything you type into the app.
+you use, error categories, an approximate session length and the approximate
+country derived from your connection by the collector. It never sends file
+names or paths, command-line arguments, environment variables, hostname,
+precise IP address, username or email address, or anything you type into the app.
 
 Turn it off at any time with --disable-telemetry, by setting
 VEYLO_NO_TELEMETRY=1 (or DO_NOT_TRACK=1 / NO_ANALYTICS=1), or by editing

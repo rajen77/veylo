@@ -32,13 +32,19 @@ if [ ! -f "$WORK/electron-${TAG}-linux-arm64.zip" ]; then
   curl -fL --retry 3 -o "$WORK/electron-${TAG}-linux-arm64.zip" \
     "https://github.com/castlabs/electron-releases/releases/download/${TAG_ENC}/electron-${TAG}-linux-arm64.zip"
 fi
-EDIST="$WORK/electron-arm64"
+EDIST="$WORK/electron-arm64-${TAG}"
+ELECTRON_SHA=$(awk '/electron-v.*-linux-arm64.zip/ { found=1; next } found && /sha256:/ { print $2; exit }' flatpak/io.github.veylo.Client.yml)
+if [[ ! "$ELECTRON_SHA" =~ ^[a-f0-9]{64}$ ]]; then
+  echo "error: pinned arm64 Electron checksum is missing" >&2
+  exit 1
+fi
 if [ ! -d "$EDIST/locales" ]; then
   echo ">> unpacking Electron dist"
-  rm -rf dist/snap-build/electron-arm64
+  rm -rf "$EDIST"
   mkdir -p "$EDIST"
   unzip -q "$WORK/electron-${TAG}-linux-arm64.zip" -d "$EDIST"
 fi
+printf '%s  %s\n' "$ELECTRON_SHA" "$WORK/electron-${TAG}-linux-arm64.zip" | sha256sum --check
 
 # --- 2. pack the application for arm64 --------------------------------------
 echo ">> packing application (electron-builder --dir --arm64)"
@@ -56,26 +62,33 @@ fi
 # equivalents come from Ubuntu focal (20.04), pinned per release.
 PORTS=https://ports.ubuntu.com/ubuntu-ports
 DEBS=(
-  pool/main/libb/libbsd/libbsd0_0.10.0-1_arm64.deb
-  pool/main/e/e2fsprogs/libcom-err2_1.45.5-2ubuntu1_arm64.deb
-  pool/main/d/dbus/libdbus-1-3_1.12.16-2ubuntu2_arm64.deb
-  pool/main/e/expat/libexpat1_2.2.9-1build1_arm64.deb
-  pool/main/k/keyutils/libkeyutils1_1.6-6ubuntu1_arm64.deb
-  pool/main/libx/libxss/libxss1_1.2.3-1_arm64.deb
-  pool/main/liba/libappindicator/libappindicator3-1_12.10.1+20.04.20200408.1-0ubuntu1_arm64.deb
-  pool/main/libd/libdbusmenu/libdbusmenu-glib4_16.04.1+18.10.20180917-0ubuntu6_arm64.deb
-  pool/main/libd/libdbusmenu/libdbusmenu-gtk3-4_16.04.1+18.10.20180917-0ubuntu6_arm64.deb
-  pool/universe/libi/libindicator/libindicator3-7_16.10.0+18.04.20180321.1-0ubuntu4_arm64.deb
-  pool/main/n/nspr/libnspr4_4.25-1_arm64.deb
-  pool/main/n/nss/libnss3_3.49.1-1ubuntu1_arm64.deb
+  0486962198502bfd808a4645d453d3d9ee0916c29c4217355b61a3d206d77f4a\|pool/main/libb/libbsd/libbsd0_0.10.0-1_arm64.deb
+  c3799b2138619a50a6ff5fdb7e606577fa5111a3549bd07a6f80289a62a68aa1\|pool/main/e/e2fsprogs/libcom-err2_1.45.5-2ubuntu1_arm64.deb
+  b04b9461049d1bcfa9b2455d6218d0cdf63414ae17612d8c6cfb8cacaf4ae70b\|pool/main/d/dbus/libdbus-1-3_1.12.16-2ubuntu2_arm64.deb
+  d1b5c8750b1ba09cfe97e6dea4afb5ad73bb464d89544d790892562b49d9de13\|pool/main/e/expat/libexpat1_2.2.9-1build1_arm64.deb
+  e24a45844340d01b3ce5fd070654fbca61dd9e30ddd038e70b908424a880ad04\|pool/main/k/keyutils/libkeyutils1_1.6-6ubuntu1_arm64.deb
+  9d6f0cd4f115b336d04e92305392efe7189d0c25c36ffbfb75e2a44358c2949b\|pool/main/libx/libxss/libxss1_1.2.3-1_arm64.deb
+  a66ccdd695daa292cb57c77d1b9fcacd42c761a3a8fd5e1c4b917ddec944ee22\|pool/main/liba/libappindicator/libappindicator3-1_12.10.1+20.04.20200408.1-0ubuntu1_arm64.deb
+  293eee889515ec28baab11abfd1cf48146d289c96263105f9f012f4793c2ca1e\|pool/main/libd/libdbusmenu/libdbusmenu-glib4_16.04.1+18.10.20180917-0ubuntu6_arm64.deb
+  8005adc5da981510482a1c82528494826d3ac3f4aeb9b859bbf31fbaba9bda77\|pool/main/libd/libdbusmenu/libdbusmenu-gtk3-4_16.04.1+18.10.20180917-0ubuntu6_arm64.deb
+  9e455996031d8c3c82bfcbe54b3aec62e72161cc9ad49030f66865bbb1fdfa2c\|pool/universe/libi/libindicator/libindicator3-7_16.10.0+18.04.20180321.1-0ubuntu4_arm64.deb
+  b411dff72bde99e11be006cdea740336dfcb006759ae2d9b907104d0fb2659ab\|pool/main/n/nspr/libnspr4_4.25-1_arm64.deb
+  4765e8c29a0f00c0a2066da60dd23bf16cd8decc0ba4f1f8dc14ca1274c00b2e\|pool/main/n/nss/libnss3_3.49.1-1ubuntu1_arm64.deb
 )
 DEBROOT="$WORK/debs/x"
+echo ">> verifying arm64 runtime libraries (Ubuntu focal)"
+mkdir -p "$WORK/debs"
+for entry in "${DEBS[@]}"; do
+  checksum="${entry%%|*}"
+  f="${entry#*|}"
+  b="$WORK/debs/$(basename "$f")"
+  [ -f "$b" ] || curl -fL --retry 3 -o "$b" "$PORTS/$f"
+  printf '%s  %s\n' "$checksum" "$b" | sha256sum --check
+done
 if [ ! -f "$WORK/debs/.extracted" ]; then
-  echo ">> fetching arm64 runtime libraries (Ubuntu focal)"
-  mkdir -p "$WORK/debs"
-  for f in "${DEBS[@]}"; do
+  for entry in "${DEBS[@]}"; do
+    f="${entry#*|}"
     b="$WORK/debs/$(basename "$f")"
-    [ -f "$b" ] || curl -fL --retry 3 -o "$b" "$PORTS/$f"
     dpkg-deb -x "$b" "$DEBROOT"
   done
   touch "$WORK/debs/.extracted"

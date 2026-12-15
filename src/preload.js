@@ -23,11 +23,17 @@ let lastPushAt = 0;
 
 function activeMedia() {
   const videos = Array.from(document.querySelectorAll('video'));
-  // Prefer the main player over smaller trailers and previews.
+  // Prefer the actual playing player; large paused previews are common.
   const video = videos.reduce((best, v) => {
-    const area = (v.clientWidth || 0) * (v.clientHeight || 0);
-    const bestArea = best ? (best.clientWidth || 0) * (best.clientHeight || 0) : -1;
-    return area > bestArea ? v : best;
+    const score = (element) => {
+      if (!element) return -1;
+      const rect = element.getBoundingClientRect();
+      const visible = rect.width > 0 && rect.height > 0 && getComputedStyle(element).display !== 'none';
+      const area = (element.clientWidth || 0) * (element.clientHeight || 0);
+      return (!element.paused && !element.ended ? 1_000_000_000 : 0) +
+        (visible ? 100_000_000 : 0) + (element.readyState >= 2 ? 10_000_000 : 0) + area;
+    };
+    return score(v) > score(best) ? v : best;
   }, null);
   const audio = Array.from(document.querySelectorAll('audio'));
   const playingAudio = audio.find((element) => !element.paused && !element.ended);
@@ -332,7 +338,14 @@ html.veylo-titlebar-offset body > #plex {
 `;
 
 // Mirrors the main process; updated through window:titlebar-state.
-const titlebarState = { title: 'Veylo', maximized: false, fullscreen: false, tokens: '', theme: 'system' };
+const titlebarState = {
+  title: 'Veylo',
+  maximized: false,
+  fullscreen: false,
+  tokens: '',
+  theme: 'system',
+  resolvedTheme: 'light',
+};
 
 // Reveal fullscreen controls at the top edge to keep them reachable.
 let titlebarRevealed = false;
@@ -569,7 +582,28 @@ function buildTitlebar() {
   }
 
   const { caption, buttons } = titlebarParts;
-  bar.dataset.veyloTheme = titlebarState.theme;
+  const dark = titlebarState.resolvedTheme === 'dark';
+  const palette = dark
+    ? {
+        '--window-bg': '#242424',
+        '--surface-hover': '#404040',
+        '--surface-active': '#454545',
+        '--border-subtle': 'rgba(255, 255, 255, 0.08)',
+        '--text-primary': '#f5f5f5',
+        '--accent': '#3584e4',
+        '--error': '#e01b24',
+      }
+    : {
+        '--window-bg': '#fafafa',
+        '--surface-hover': '#e6e6e6',
+        '--surface-active': '#dcdcdc',
+        '--border-subtle': 'rgba(0, 0, 0, 0.12)',
+        '--text-primary': '#242424',
+        '--accent': '#1c71d8',
+        '--error': '#c01c28',
+      };
+  for (const [name, value] of Object.entries(palette)) bar.style.setProperty(name, value);
+  bar.dataset.veyloTheme = titlebarState.resolvedTheme;
   const text = titlebarState.title || 'Veylo';
   if (caption.textContent !== text) caption.textContent = text;
 
@@ -621,11 +655,15 @@ function startTitlebar() {
 
   // Restore controls removed by single-page navigation without observing our own insertion.
   const observer = new MutationObserver((records) => {
-    const onlyTitlebar = records.every((record) =>
-      record.removedNodes.length === 0 && record.addedNodes.length > 0 &&
-      Array.from(record.addedNodes).every((node) => node instanceof Element && node.id === TITLEBAR_ID));
-    if (onlyTitlebar) return;
-    scheduleTitlebarRebuild();
+    const bar = titlebarParts && titlebarParts.bar;
+    const style = document.getElementById?.(TITLEBAR_ID + '-style');
+    const affectsTitlebar = records.some((record) =>
+      Array.from(record.removedNodes).some((node) =>
+        (node instanceof Element && node.id === TITLEBAR_ID) ||
+        (node instanceof Element && node.id === TITLEBAR_ID + '-style') ||
+        (node instanceof Element && typeof node.contains === 'function' &&
+          ((bar && node.contains(bar)) || (style && node.contains(style))))));
+    if (affectsTitlebar) scheduleTitlebarRebuild();
   });
   observer.observe(document.documentElement, { childList: true, subtree: true });
 
@@ -703,6 +741,9 @@ function start() {
   ipcRenderer.on('veylo:titlebar-theme', (_event, theme) => {
     if (!['system', 'light', 'dark'].includes(theme)) return;
     titlebarState.theme = theme;
+    titlebarState.resolvedTheme = theme === 'system'
+      ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      : theme;
     if (titlebarParts && titlebarParts.bar && titlebarParts.bar.isConnected) buildTitlebar();
   });
 

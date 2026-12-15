@@ -53,6 +53,13 @@
     "back": "Vissza"
   },
   "dialogs": {
+    "telemetry": {
+      "title": "Névtelen használati statisztika",
+      "message": "A Veylo névtelen használati statisztikát küld a szoftver fejlesztéséhez.",
+      "detail": "Gyűjtött adatok: alkalmazásverzió, operációs rendszer és verzió, architektúra, funkciónevek, hibakategóriák, hozzávetőleges munkamenethossz, valamint a gyűjtő által a kapcsolatból meghatározott hozzávetőleges ország. Az IP-címek és a személyes vagy felhasználói tartalmak nem kerülnek tárolásra. Ezt bármikor módosíthatod a Szolgáltatási beállítások alatt.",
+      "disable": "Maradjon kikapcsolva",
+      "keepEnabled": "Maradjon bekapcsolva"
+    },
     "region": {
       "title": "Területi elérhetőség",
       "unavailable": "A(z) {service} a nyilvántartás szerint nem érhető el az országodban.",
@@ -102,6 +109,10 @@
     "heading": "Válassz streaming szolgáltatást",
     "preferences": "Szolgáltatási beállítások",
     "subtitle": "A Veylo a választott szolgáltatás hivatalos weblejátszóját nyitja meg.",
+    "search": "Szolgáltatások keresése",
+    "favoritesOnly": "Kedvencek",
+    "noResults": "Nincs a szűrésnek megfelelő szolgáltatás.",
+    "stremioNote": "Torrentlejátszáshoz Stremio Service kell",
     "lastUsed": "Legutóbb használt",
     "arrange": "Rendezés",
     "finishArrange": "Kész – mentés",
@@ -109,7 +120,6 @@
     "moveEarlier": "Előrébb helyezés",
     "moveLater": "Hátrébb helyezés",
     "unavailable": "A régiódban nem érhető el",
-    "unknownRegion": "Ismeretlen régió",
     "hideUnavailable": "A régiómban nem elérhető szolgáltatások elrejtése",
     "autoOpen": "A szolgáltatás automatikus megnyitása indításkor",
     "theme": "Megjelenés",
@@ -117,7 +127,7 @@
     "themeLight": "Világos",
     "themeDark": "Sötét",
     "telemetry": "Névtelen használati statisztika küldése",
-    "telemetryNote": "Alapértelmezésben bekapcsolva. Csak az alkalmazás verziója, az operációs rendszer, az architektúra, a funkciók neve, a hibatípusok és egy hozzávetőleges munkamenet-hossz kerül elküldésre — soha nem fájlnevek, elérési utak, paraméterek, környezeti változók vagy személyes adatok.",
+    "telemetryNote": "Alapértelmezésben bekapcsolva. Az alkalmazás verziója, az operációs rendszer, az architektúra, a funkciók neve, a hibatípusok, egy hozzávetőleges munkamenethossz és a szerver által meghatározott ország kerül tárolásra — soha nem fájlnevek, elérési utak, paraméterek, környezeti változók, pontos IP-címek vagy személyes adatok.",
     "hint": "Ezt bármikor módosíthatod a Streaming szolgáltatás menüben."
   },
   "tray": {

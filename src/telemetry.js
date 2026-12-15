@@ -86,9 +86,10 @@ const PROMPT_TEXT = [
   '',
   '  Collected:      app version, operating system and version, architecture,',
   '                  which features you use (names only), error categories,',
-  '                  and an approximate session length.',
+  '                  an approximate session length and the approximate country',
+  '                  derived from the connection by the collector.',
   '  Not collected:  file names or paths, command-line arguments, environment',
-  '                  variables, hostname or IP address, username or email',
+  '                  variables, hostname, precise IP address, username or email',
   '                  address, and anything you type into the app.',
   '',
   'We do not collect personal data. The statistics are anonymous and are used',
@@ -97,7 +98,7 @@ const PROMPT_TEXT = [
   'You can turn this off at any time:',
   '  - run Veylo with --disable-telemetry',
   '  - set VEYLO_NO_TELEMETRY=1, DO_NOT_TRACK=1 or NO_ANALYTICS=1',
-  `  - edit ${path.join('~', '.config', APP_NAME, CONFIG_FILE)}`,
+  `  - edit ${configFile()}`,
   '',
 ].join('\n');
 
@@ -319,6 +320,22 @@ async function promptForConsent({ file = configFile(), input = process.stdin, ou
   return enabled;
 }
 
+async function promptForConsentDialog({ file = configFile(), showMessageBox, t }) {
+  if (typeof showMessageBox !== 'function' || typeof t !== 'function') return null;
+  const result = await showMessageBox({
+    type: 'question',
+    title: t('dialogs.telemetry.title'),
+    message: t('dialogs.telemetry.message'),
+    detail: t('dialogs.telemetry.detail'),
+    buttons: [t('dialogs.telemetry.disable'), t('dialogs.telemetry.keepEnabled')],
+    defaultId: 1,
+    cancelId: 0,
+    noLink: true,
+  });
+  const enabled = result.response === 1;
+  return { enabled, persisted: writeConfig(enabled, file) };
+}
+
 /**
  * Applies the --enable-telemetry / --disable-telemetry flags.
  *
@@ -384,8 +401,9 @@ class Telemetry {
 
   /** Records the user's choice and persists it. */
   setEnabled(enabled) {
-    writeConfig(enabled, configFile(this.dir));
+    const persisted = writeConfig(enabled, configFile(this.dir));
     this.consent = resolveConsent({ env: this.env, config: enabled });
+    this.consent = { ...this.consent, persisted };
     return this.consent;
   }
 
@@ -480,6 +498,7 @@ module.exports = {
   optOutReason,
   ownerFromArgv,
   promptForConsent,
+  promptForConsentDialog,
   readConfig,
   readOsRelease,
   resolveConsent,

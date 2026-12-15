@@ -3,7 +3,13 @@
 const path = require('node:path');
 const { BrowserWindow, session, shell } = require('electron');
 const log = require('./logger');
-const { isAllowed, isExternal, applyPermissionPolicy } = require('./security');
+const {
+  isAllowed,
+  upgradeToHttps,
+  isExternal,
+  applyPermissionPolicy,
+  applyRequestPolicy,
+} = require('./security');
 const { MAIN_WORLD_SOURCE } = require('./codecs');
 const { MAIN_WORLD_SOURCE: EME_SOURCE } = require('./eme');
 const { applyUserAgent } = require('./user-agent');
@@ -62,7 +68,9 @@ class MainWindow {
 
     // Each service uses a separate session partition and browser identity.
     applyUserAgent(partition, this.service.identity);
-    applyPermissionPolicy(session.fromPartition(partition));
+    const serviceSession = session.fromPartition(partition);
+    applyPermissionPolicy(serviceSession);
+    applyRequestPolicy(serviceSession);
 
     const restored = loadWindowState(undefined, displayId);
     this.restored = restored;
@@ -153,11 +161,12 @@ class MainWindow {
       this.window.webContents.send('veylo:titlebar-labels', i18n.titlebarLabels());
     });
     this.window.webContents.on('will-navigate', (event, url) => this.handleNavigate(event, url));
+    this.window.webContents.on('will-redirect', (event, url) => this.handleNavigate(event, url));
     // A sign-in popup is allowed by its first URL only; later navigations
     // inside it go through the same allowlist as the main window.
     this.window.webContents.on('did-create-window', (child) => {
-      child.webContents.on('will-navigate', (event, url) => this.handleNavigate(event, url));
-      child.webContents.on('will-redirect', (event, url) => this.handleNavigate(event, url));
+      child.webContents.on('will-navigate', (event, url) => this.handleNavigate(event, url, child.webContents));
+      child.webContents.on('will-redirect', (event, url) => this.handleNavigate(event, url, child.webContents));
     });
     // Send early when the preload is already listening.
     this.window.webContents.send('service:name', this.service.name);
@@ -173,14 +182,27 @@ class MainWindow {
       }
     });
 
-    this.window.loadURL(this.service.startUrl);
+    this.window.loadURL(this.service.startUrl).catch((err) => {
+      if (this.isAlive) log.warn(`Initial service load failed for ${this.service.name}:`, err.message);
+    });
     log.info(`Loading ${this.service.startUrl} (${this.service.name})`);
     return this.window;
   }
 
-  handleNavigate(event, url) {
+  handleNavigate(event, url, webContents = this.window.webContents) {
     if (isAllowed(url, this.service)) return;
     event.preventDefault();
+    // Disney+ and a few other services answer with an http:// redirect before
+    // serving the page securely; follow the same address over HTTPS instead of
+    // dropping the navigation.
+    const secure = upgradeToHttps(url, this.service);
+    if (secure) {
+      log.info(`Upgrading insecure navigation to HTTPS: ${url} → ${secure}`);
+      webContents.loadURL(secure).catch((err) => {
+        if (this.isAlive) log.warn(`Could not load ${secure}:`, err.message);
+      });
+      return;
+    }
     log.info(`Navigation blocked inside the app: ${url}`);
     if (isExternal(url, this.service)) {
       shell.openExternal(url).catch((err) => log.warn('openExternal failed:', err.message));
@@ -207,8 +229,12 @@ class MainWindow {
         },
       };
     }
-    log.info(`External link handed to the system browser: ${url}`);
-    shell.openExternal(url).catch((err) => log.warn('openExternal failed:', err.message));
+    if (isExternal(url, this.service)) {
+      log.info(`External link handed to the system browser: ${url}`);
+      shell.openExternal(url).catch((err) => log.warn('openExternal failed:', err.message));
+    } else {
+      log.info(`Window open blocked inside the app: ${url}`);
+    }
     return { action: 'deny' };
   }
 

@@ -9,6 +9,7 @@ const {
   setRegion,
   countryFromTrace,
   countryFromText,
+  countryFromResponse,
   confirmRegionalAccess,
 } = require('../src/region');
 const { getService } = require('../src/services');
@@ -57,6 +58,8 @@ describe('country parsing', () => {
 
   it('reads a bare country code', () => {
     assert.equal(countryFromText('  de\n'), 'DE');
+    assert.equal(countryFromResponse('{"country":"HU"}'), 'HU');
+    assert.equal(countryFromResponse('{"country":null}'), null);
   });
 
   it('rejects anything that is not a country code', () => {
@@ -92,29 +95,19 @@ describe('detectCountry', () => {
     assert.equal(regionCode(), 'HU');
   });
 
-  it('falls back to the second endpoint when the first fails', async () => {
-    let first = true;
+  it('uses only the project-owned endpoint', async () => {
     const fetchImpl = async (url) => {
-      if (first) {
-        first = false;
-        throw new Error('offline');
-      }
-      assert.match(url, /ifconfig\.co/);
-      return { ok: true, status: 200, text: async () => 'DE' };
+      assert.equal(url, 'https://veylo.vserver.app/v1/region');
+      return { ok: true, status: 200, text: async () => '{"country":"DE"}' };
     };
     assert.equal(await detectCountry({ fetchImpl }), 'DE');
   });
 
-  it('falls back when the first endpoint answers without a country', async () => {
-    let first = true;
+  it('returns null when the endpoint answers without a country', async () => {
     const fetchImpl = async () => {
-      if (first) {
-        first = false;
-        return { ok: true, status: 200, text: async () => 'maintenance page' };
-      }
-      return { ok: true, status: 200, text: async () => 'FR' };
+      return { ok: true, status: 200, text: async () => '{"country":null}' };
     };
-    assert.equal(await detectCountry({ fetchImpl }), 'FR');
+    assert.equal(await detectCountry({ fetchImpl }), null);
   });
 
   it('gives up with null when every endpoint fails', async () => {

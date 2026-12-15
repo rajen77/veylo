@@ -6,6 +6,7 @@ module.exports = [
   {
     ignores: [
       'node_modules/**',
+      '.venv/**',
       'build/**',
       'flatpak/build/**',
       'flatpak/repo/**',

@@ -14,6 +14,7 @@ function media({ paused = true, width = 0, height = 0 } = {}) {
     clientWidth: width,
     clientHeight: height,
     readyState: 4,
+    getBoundingClientRect() { return { width: this.clientWidth, height: this.clientHeight }; },
     currentTime: 10,
     duration: 100,
     volume: 0.5,
@@ -41,6 +42,7 @@ function loadPreload() {
   const context = {
     document,
     window: { clearTimeout() {}, setTimeout() { return 1; } },
+    getComputedStyle: () => ({ display: 'block' }),
     console: { warn(...args) { warnings.push(args); } },
     require: () => ({ ipcRenderer: { send(_channel, state) { states.push(state); } } }),
   };
@@ -75,6 +77,14 @@ describe('preload media controls', () => {
     assert.equal(app.activeMedia(), audio);
     video.paused = false;
     assert.equal(app.activeMedia(), video);
+  });
+
+  it('prefers a smaller playing video over a larger paused preview', () => {
+    const app = loadPreload();
+    const preview = media({ width: 1280, height: 720 });
+    const player = media({ paused: false, width: 640, height: 360 });
+    app.elements.video.push(preview, player);
+    assert.equal(app.activeMedia(), player);
   });
 
   it('detaches old listeners and reports stopped when media disappears', () => {

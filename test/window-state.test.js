@@ -146,6 +146,25 @@ describe('MODES', () => {
       assert.equal(screen.getDisplayMatching(state.bounds).id, secondary.id);
     });
 
+    it('clamps first-run bounds to a smaller preferred display', () => {
+      const compact = {
+        id: 3,
+        bounds: { x: 0, y: 0, width: 1024, height: 600 },
+        workArea: { x: 0, y: 0, width: 1024, height: 568 },
+      };
+      displays = [compact];
+      try {
+        if (fs.existsSync(file)) fs.unlinkSync(file);
+        const state = load(file, compact.id);
+        assert.equal(state.bounds.width, 1024);
+        assert.equal(state.bounds.height, 568);
+        assert.equal(state.bounds.x, 0);
+        assert.equal(state.bounds.y, 0);
+      } finally {
+        displays = [primary, secondary];
+      }
+    });
+
     it('centres oversized bounds after clamping them to the destination', () => {
       fs.writeFileSync(file, JSON.stringify({
         mode: 'maximized', displayId: secondary.id,

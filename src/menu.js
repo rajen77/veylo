@@ -64,7 +64,7 @@ function buildMenu({
         : []),
       ...services.map((service, index) => ({
         id: `service-${service.id}`,
-        label: service.unavailable ? `${service.name} (${t(service.unknownRegion ? 'picker.unknownRegion' : 'picker.unavailable')})` : service.name,
+        label: service.unavailable ? `${service.name} (${t('picker.unavailable')})` : service.name,
         type: 'radio',
         checked: service.id === activeServiceId,
         ...(index < 9

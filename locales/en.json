@@ -53,6 +53,13 @@
     "back": "Back"
   },
   "dialogs": {
+    "telemetry": {
+      "title": "Anonymous usage statistics",
+      "message": "Veylo sends anonymous usage statistics to help improve the software.",
+      "detail": "Collected: app version, operating system and version, architecture, feature names, error categories, an approximate session length and the approximate country derived from your connection by the collector. IP addresses and personal or user-generated data are not stored. You can change this at any time in Service preferences.",
+      "disable": "Keep off",
+      "keepEnabled": "Keep enabled"
+    },
     "region": {
       "title": "Regional availability",
       "unavailable": "{service} is not listed as available in your country.",
@@ -101,6 +108,10 @@
   "picker": {
     "heading": "Choose a streaming service",
     "subtitle": "Veylo opens the official web player of the service you pick.",
+    "search": "Search services",
+    "favoritesOnly": "Favorites",
+    "noResults": "No services match this filter.",
+    "stremioNote": "Torrent playback needs Stremio Service",
     "preferences": "Service preferences",
     "lastUsed": "Last used",
     "arrange": "Arrange",
@@ -109,7 +120,6 @@
     "moveEarlier": "Move earlier",
     "moveLater": "Move later",
     "unavailable": "Not available in your region",
-    "unknownRegion": "Region unknown",
     "hideUnavailable": "Hide services unavailable in my region",
     "autoOpen": "Open this service automatically on startup",
     "theme": "Appearance",
@@ -117,7 +127,7 @@
     "themeLight": "Light",
     "themeDark": "Dark",
     "telemetry": "Send anonymous usage statistics",
-    "telemetryNote": "On by default. Only the app version, operating system, architecture, feature names, error categories and an approximate session length are sent — never file names, paths, arguments, environment variables or personal data.",
+    "telemetryNote": "On by default. The app version, operating system, architecture, feature names, error categories, an approximate session length and a server-derived country are recorded — never file names, paths, arguments, environment variables, precise IP addresses or personal data.",
     "hint": "Change it any time from the Streaming Service menu."
   },
   "tray": {

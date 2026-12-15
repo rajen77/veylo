@@ -34,6 +34,8 @@ class FakeWindow extends EventEmitter {
   getContentSize() { return [this.bounds.width, this.bounds.height]; }
   setContentSize(width, height) { this.bounds = { ...this.bounds, width, height }; }
   setPosition(x, y) { this.bounds = { ...this.bounds, x, y }; }
+  show() { this.shown = true; }
+  focus() { this.focused = true; }
   destroy() { this.destroyed = true; }
   loadFile() { return Promise.resolve(); }
 }
@@ -52,6 +54,7 @@ require.cache[electronPath] = {
       opened.push(url);
     } },
     dialog: { showErrorBox: (title, message) => errors.push({ title, message }) },
+    nativeTheme: { shouldUseDarkColors: true },
     nativeImage: {
       createFromPath: () => ({
         isEmpty: () => false,
@@ -94,6 +97,8 @@ it('stages arrangement edits until Done and saves unfinished edits on close', as
 
   assert.equal(window.options.x, 2410);
   assert.equal(window.options.y, 435);
+  assert.equal(window.options.show, false);
+  assert.equal(window.options.paintWhenInitiallyHidden, true);
   const event = { sender: window.webContents };
   const change = (action, id) => ipcMain.emit('picker:change', event, { action, id });
 
@@ -187,6 +192,19 @@ it('opens only the fixed support page from the chooser and reports browser failu
   });
   const html = fs.readFileSync(path.join(dir, 'picker.html'), 'utf8');
   assert.ok(html.includes('id="support"'));
+  assert.match(html, /data-veylo-theme="dark"/);
+  assert.ok(!html.includes('light-dark('));
+  assert.match(html, /--window-bg:\s*#fafafa/);
+  const preferences = html.indexOf('<details class="preferences"');
+  const preferencesEnd = html.indexOf('</details>', preferences);
+  const hint = html.indexOf('<div class="hint">');
+  const support = html.indexOf('<div class="support">');
+  assert.ok(preferences >= 0);
+  assert.ok(html.includes('id="service-search"'));
+  assert.ok(html.includes('id="favorites-filter"'));
+  assert.ok(!html.slice(preferences, preferencesEnd).includes('<details class="preferences" open'));
+  assert.ok(hint > preferences && hint < preferencesEnd);
+  assert.ok(support > preferencesEnd);
   ipcMain.emit('picker:support', { sender: {} }, 'https://example.com');
   assert.deepEqual(opened, []);
   ipcMain.emit('picker:support', { sender: window.webContents }, 'https://example.com');
@@ -255,9 +273,12 @@ it('closes via the button or Escape, including when the theme selector is focuse
   const actions = [];
   let stateListener;
   const elements = {};
-  for (const id of ['auto', 'hide-unavailable', 'theme', 'telemetry', 'arrange', 'close', 'support']) {
+  for (const id of [
+    'auto', 'hide-unavailable', 'theme', 'telemetry', 'arrange', 'close', 'support',
+    'service-search', 'favorites-filter', 'no-results', 'preferences',
+  ]) {
     elements[id] = {
-      dataset: {}, listeners: {},
+      dataset: {}, listeners: {}, value: '', open: false,
       addEventListener(type, callback) { this.listeners[type] = callback; },
       setAttribute() {},
     };
@@ -280,12 +301,32 @@ it('closes via the button or Escape, including when the theme selector is focuse
     cancel: () => actions.push('cancel'),
     change: (action) => actions.push(action),
   };
+  const rootProperties = {};
+  document.documentElement.style = {
+    colorScheme: '',
+    setProperty(name, value) { rootProperties[name] = value; },
+  };
+  document.body = { style: {} };
   vm.runInNewContext(script, { document, window: { veyloPicker: api } });
   assert.match(html, /id="close"[^>]*aria-label="Close"/);
   elements.close.listeners.click();
   keydown({ key: 'Escape', target: { tagName: 'SELECT' } });
   keydown({ key: 'ArrowDown', target: { tagName: 'SELECT' } });
-  stateListener({ editing: true, hideUnavailable: false, theme: 'system', order: [], favorites: [] });
+  stateListener({
+    editing: true,
+    hideUnavailable: false,
+    theme: 'system',
+    resolvedTheme: 'dark',
+    order: [],
+    favorites: [],
+    telemetry: false,
+  });
+  assert.equal(document.body.style.backgroundColor, '#242424');
+  assert.equal(document.body.style.color, '#f5f5f5');
+  assert.equal(rootProperties['--card-bg'], '#292929');
+  elements.preferences.open = false;
+  elements.preferences.listeners.toggle();
+  assert.equal(elements.preferences.open, true);
   keydown({ key: 'Escape', target: { tagName: 'SELECT' } });
   assert.deepEqual(actions, ['cancel', 'cancel', 'edit']);
   ipcMain.emit('picker:cancel', { sender: window.webContents });
@@ -328,4 +369,40 @@ it('widens for additional providers and limits the window to the work area', asy
     assert.equal(await result, null);
     layoutRun = null;
   }
+});
+
+it('does not label services as region-restricted when the country is unknown', async () => {
+  const result = pickService({
+    services: SERVICES,
+    lastServiceId: 'netflix',
+    prefs: { favorites: [], serviceOrder: [], hideUnavailable: false, autoOpen: false },
+    country: null,
+    display: { workArea: { x: 0, y: 0, width: 1920, height: 1080 } },
+    confirm: async () => true,
+    onChange: () => {},
+    onClose: () => {},
+  });
+  const html = fs.readFileSync(path.join(dir, 'picker.html'), 'utf8');
+  assert.ok(!html.includes('class="region"'));
+  assert.ok(!html.includes('Region unknown'));
+  ipcMain.emit('picker:cancel', { sender: window.webContents });
+  assert.equal(await result, null);
+});
+
+it('labels services unavailable in a known country', async () => {
+  const result = pickService({
+    services: SERVICES,
+    lastServiceId: 'netflix',
+    prefs: { favorites: [], serviceOrder: [], hideUnavailable: false, autoOpen: false },
+    country: 'HU',
+    display: { workArea: { x: 0, y: 0, width: 1920, height: 1080 } },
+    confirm: async () => true,
+    onChange: () => {},
+    onClose: () => {},
+  });
+  const html = fs.readFileSync(path.join(dir, 'picker.html'), 'utf8');
+  assert.ok(html.includes('class="region"'));
+  assert.ok(html.includes('Not available in your region'));
+  ipcMain.emit('picker:cancel', { sender: window.webContents });
+  assert.equal(await result, null);
 });
